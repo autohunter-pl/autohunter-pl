@@ -77,6 +77,8 @@ SSL_CONTEXT = _ssl_context()
 
 def call(method, **params):
     """Telegram Bot API call with retries on network errors / 5xx."""
+    params = {k: (json.dumps(v) if isinstance(v, (list, dict)) else v)
+              for k, v in params.items()}
     data = urllib.parse.urlencode(params).encode()
     last_exc = None
     for attempt in range(3):
