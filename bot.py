@@ -192,6 +192,12 @@ def handle_message(msg):
     text = (msg.get("text") or "").strip()
     upsert_user(user_id)
 
+    if msg.get("successful_payment"):
+        set_field(user_id, "premium", 1)
+        send(chat_id, "⭐ Premium включён на 30 дней! Алерты о новых машинах "
+                      "теперь приходят сразу.", main_menu())
+        return
+
     if text.startswith("/start"):
         send(chat_id,
              "🚗 <b>AutoHunter PL</b>\n"
@@ -251,12 +257,52 @@ def handle_callback(cb):
         send(chat_id, "Пришли ссылку или текст объявления — проверю красные флаги.")
     elif data == "premium":
         send(chat_id,
-             "⭐ <b>Premium — 29 zł/мес</b>\n"
+             "⭐ <b>Premium — 49 zł/мес</b>\n"
              "• Мгновенные алерты о новых машинах\n"
              "• Проверка объявлений без лимита\n"
              "• Оценка цены: дорого / нормально / халява\n\n"
-             "Оплата подключается следующим шагом.",
-             main_menu())
+             "Оплата Telegram Stars — нажми кнопку ниже.",
+             {"inline_keyboard": [
+                 [{"text": "⭐ Купить Premium — 250 Stars",
+                   "callback_data": "buy_premium"}],
+                 [{"text": "₿ Купить Premium — крипта (USDT)",
+                   "callback_data": "buy_crypto"}]]})
+    elif data == "buy_premium":
+        call("sendInvoice", chat_id=chat_id,
+             title="AutoHunter PL Premium",
+             description="Мгновенные алерты о новых машинах на 30 дней",
+             payload="premium_30d", currency="XTR",
+             prices=[{"label": "Premium 30 дней", "amount": 250}])
+
+    elif data == "buy_crypto":
+        token = os.environ.get("CRYPTO_PAY_TOKEN", "")
+        if not token:
+            send(chat_id, "Крипто-оплата скоро подключится. Пока доступна "
+                          "оплата Stars ⭐", main_menu())
+            return
+        try:
+            req = urllib.request.Request(
+                "https://pay.crypt.bot/api/createInvoice",
+                data=json.dumps({
+                    "asset": "USDT", "amount": "12",
+                    "description": "AutoHunter PL Premium 30 дней",
+                    "payload": f"premium:{user_id}",
+                    "paid_btn_name": "callback",
+                    "paid_btn_url": "https://t.me/auto_hunter_pl_bot",
+                }).encode(),
+                headers={"Crypto-Pay-API-Token": token,
+                         "Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=20,
+                                        context=_ssl_context()) as resp:
+                result = json.loads(resp.read().decode())["result"]
+            send(chat_id, "₿ Оплата криптой: 12 USDT за 30 дней Premium.\n"
+                          "После оплаты Premium включится автоматически.",
+                 {"inline_keyboard": [[{"text": "💳 Оплатить 12 USDT",
+                                        "url": result["bot_invoice_url"]}]]})
+        except Exception as exc:
+            print("crypto invoice error:", exc)
+            send(chat_id, "Не удалось создать счёт. Попробуй Stars ⭐",
+                 main_menu())
     elif data == "profile":
         budget, city, gear, premium = get_user(user_id)
         send(chat_id,
@@ -279,7 +325,21 @@ def run_webhook(port):
             length = int(self.headers.get("Content-Length", 0))
             try:
                 upd = json.loads(self.rfile.read(length) or b"{}")
-                if "message" in upd:
+                if upd.get("update_type") == "invoice_paid":
+                    payload = upd["payload"].get("payload", "")
+                    if payload.startswith("premium:"):
+                        uid = int(payload.split(":")[1])
+                        upsert_user(uid)
+                        set_field(uid, "premium", 1)
+                        send(uid, "⭐ Premium включён на 30 дней! "
+                                  "Спасибо за оплату криптой.")
+                    self.send_response(200); self.end_headers()
+                    self.wfile.write(b"ok"); return
+                if "pre_checkout_query" in upd:
+                    call("answerPreCheckoutQuery",
+                         pre_checkout_query_id=upd["pre_checkout_query"]["id"],
+                         ok=True)
+                elif "message" in upd:
                     handle_message(upd["message"])
                 elif "callback_query" in upd:
                     handle_callback(upd["callback_query"])
@@ -363,7 +423,11 @@ def main():
             resp = call("getUpdates", offset=offset, timeout=30)
             for upd in resp.get("result", []):
                 offset = upd["update_id"] + 1
-                if "message" in upd:
+                if "pre_checkout_query" in upd:
+                    call("answerPreCheckoutQuery",
+                         pre_checkout_query_id=upd["pre_checkout_query"]["id"],
+                         ok=True)
+                elif "message" in upd:
                     handle_message(upd["message"])
                 elif "callback_query" in upd:
                     handle_callback(upd["callback_query"])
