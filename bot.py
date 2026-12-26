@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""AutoHunter PL - Telegram bot MVP.
+
+Finds cheap cars in Poland for Russian/Ukrainian speakers:
+- user sets filters (budget, city, gearbox)
+- user sends a listing link and gets a quick risk check
+- premium plan stub for instant alerts
+
+Run: BOT_TOKEN=... python3 bot.py
+No external dependencies: uses Telegram Bot API over HTTPS + sqlite3.
+"""
+import json
+import logging
+import os
+import ssl
+import re
+import sqlite3
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+logging.basicConfig(level=logging.INFO,
+                    format="%(asctime)s %(levelname)s %(message)s")
+log = logging.getLogger("autohunter")
+
+TOKEN = os.environ.get("BOT_TOKEN", "")
+# HTTPS URL of the hosted mini-app, e.g. https://autohunter.example.com
+WEBAPP_URL = os.environ.get("WEBAPP_URL", "")
+API = f"https://api.telegram.org/bot{TOKEN}"
+DB = os.path.join(os.path.dirname(__file__), "autohunter.db")
+
+RED_FLAGS = [
+    ("bez ekologii", "экология/DPF вырезаны"),
+    ("ekologia off", "экология выключена"),
+    ("stage", "чип-тюнинг, проверяй мотор и сцепление"),
+    ("mapa", "прошивка, проверяй мотор"),
+    ("uszkodzony", "машина повреждена"),
+    ("na części", "продаётся на запчасти"),
+    ("brak przeglądu", "нет техосмотра"),
+    ("brak oc", "нет страховки OC"),
+    ("korozja", "есть коррозия"),
+    ("rdza", "есть ржавчина"),
+    ("spawany dyfer", "заваренный дифференциал, дрифт-корч"),
+    ("drift", "дрифт-проект, смотри кузов и пол"),
+]
+
+
+def db():
+    conn = sqlite3.connect(DB)
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS users(
+        user_id INTEGER PRIMARY KEY, budget INTEGER, city TEXT,
+        gearbox TEXT, premium INTEGER DEFAULT 0, created_at INTEGER)"""
+    )
+    conn.commit()
+    return conn
+
+
+def _ssl_context():
+    """Prefer OS trust store (antivirus CA on Windows), then certifi."""
+    try:
+        import truststore
+        return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    except ImportError:
+        pass
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
+SSL_CONTEXT = _ssl_context()
+
+
+def call(method, **params):
+    """Telegram Bot API call with retries on network errors / 5xx."""
+    data = urllib.parse.urlencode(params).encode()
+    last_exc = None
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(f"{API}/{method}", data=data)
+            with urllib.request.urlopen(req, timeout=35,
+                                        context=SSL_CONTEXT) as resp:
+                result = json.loads(resp.read().decode())
+            if not result.get("ok", True):
+                log.warning("API %s not ok: %s", method, result)
+            return result
+        except (urllib.error.URLError, TimeoutError) as exc:
+            last_exc = exc
+            log.warning("API %s attempt %d failed: %s", method, attempt + 1, exc)
+            time.sleep(2 ** attempt)
+    raise last_exc
+
+
+def send(chat_id, text, keyboard=None):
+    params = {"chat_id": chat_id, "text": text, "parse_mode": "HTML"}
+    if keyboard:
+        params["reply_markup"] = json.dumps(keyboard)
+    return call("sendMessage", **params)
+
+
+def main_menu():
+    rows = []
+    if WEBAPP_URL:
+        rows.append([{"text": "🚗 Открыть приложение",
+                      "web_app": {"url": WEBAPP_URL}}])
+    rows += [
+        [{"text": "🔎 Настроить поиск", "callback_data": "setup"}],
+        [{"text": "🧪 Проверить объявление", "callback_data": "check"}],
+        [{"text": "⭐ Premium — мгновенные алерты", "callback_data": "premium"}],
+        [{"text": "👤 Мой профиль", "callback_data": "profile"}],
+    ]
+    return {"inline_keyboard": rows}
+
+
+def upsert_user(user_id):
+    conn = db()
+    conn.execute(
+        "INSERT OR IGNORE INTO users(user_id, created_at) VALUES(?, ?)",
+        (user_id, int(time.time())),
+    )
+    conn.commit()
+    conn.close()
+
+
+def set_field(user_id, field, value):
+    assert field in {"budget", "city", "gearbox", "premium"}
+    conn = db()
+    conn.execute(f"UPDATE users SET {field}=? WHERE user_id=?", (value, user_id))
+    conn.commit()
+    conn.close()
+
+
+def get_user(user_id):
+    conn = db()
+    row = conn.execute(
+        "SELECT budget, city, gearbox, premium FROM users WHERE user_id=?",
+        (user_id,),
+    ).fetchone()
+    conn.close()
+    return row or (None, None, None, 0)
+
+
+def score_listing(text):
+    """0-100: higher is safer. Each red flag costs points."""
+    low = text.lower()
+    score = 100
+    for needle, _ in RED_FLAGS:
+        if needle in low:
+            score -= 18
+    mileage = re.search(r"(\d[\d\s]{2,})\s*(km|тыс)", low)
+    if mileage:
+        km = int(re.sub(r"\D", "", mileage.group(1)))
+        if km > 400_000:
+            score -= 20
+        elif km > 300_000:
+            score -= 10
+    return max(0, score)
+
+
+def check_listing(text):
+    low = text.lower()
+    flags = [msg for needle, msg in RED_FLAGS if needle in low]
+    price = re.search(r"(\d[\d\s]{2,})\s*(zł|pln)", low)
+    mileage = re.search(r"(\d[\d\s]{2,})\s*(km|тыс)", low)
+    lines = ["🧪 <b>Быстрая проверка</b>",
+             f"📊 Оценка безопасности: {score_listing(text)}/100"]
+    if price:
+        lines.append(f"💰 Цена в тексте: {price.group(1).strip()} zł")
+    if mileage:
+        lines.append(f"🛣 Пробег в тексте: {mileage.group(1).strip()} км")
+    if flags:
+        lines.append("⚠️ Красные флаги:")
+        lines += [f"• {f}" for f in flags]
+        lines.append("Вердикт: смотреть только вживую и торговаться.")
+    else:
+        lines.append("✅ Явных красных флагов в тексте нет.")
+        lines.append("Вердикт: можно ехать смотреть, но проверяй VIN, пороги и документы.")
+    return "\n".join(lines)
+
+
+# Simple per-user conversation state kept in memory for the MVP.
+STATE = {}
+
+
+def handle_message(msg):
+    chat_id = msg["chat"]["id"]
+    user_id = msg["from"]["id"]
+    text = (msg.get("text") or "").strip()
+    upsert_user(user_id)
+
+    if text.startswith("/start"):
+        send(chat_id,
+             "🚗 <b>AutoHunter PL</b>\n"
+             "Нахожу дешёвые живые машины в Польше и предупреждаю о хламе до поездки.\n\n"
+             "Настрой поиск один раз — и получай только подходящие варианты.",
+             main_menu())
+        return
+
+    state = STATE.get(user_id)
+    if state == "budget":
+        digits = re.sub(r"\D", "", text)
+        if digits:
+            set_field(user_id, "budget", int(digits))
+            STATE[user_id] = "city"
+            send(chat_id, "🏙 В каком городе ищем? Например: Katowice")
+        else:
+            send(chat_id, "Напиши бюджет цифрами, например 10000")
+        return
+    if state == "city":
+        set_field(user_id, "city", text)
+        STATE[user_id] = "gearbox"
+        send(chat_id, "⚙️ Коробка?", {"inline_keyboard": [[
+            {"text": "Механика", "callback_data": "gear_manual"},
+            {"text": "Автомат", "callback_data": "gear_auto"},
+            {"text": "Любая", "callback_data": "gear_any"},
+        ]]})
+        return
+    if state == "check":
+        STATE.pop(user_id, None)
+        send(chat_id, check_listing(text), main_menu())
+        return
+
+    send(chat_id, "Выбери действие 👇", main_menu())
+
+
+def handle_callback(cb):
+    chat_id = cb["message"]["chat"]["id"]
+    user_id = cb["from"]["id"]
+    data = cb.get("data", "")
+    upsert_user(user_id)
+    call("answerCallbackQuery", callback_query_id=cb["id"])
+
+    if data == "setup":
+        STATE[user_id] = "budget"
+        send(chat_id, "💰 Какой бюджет в zł? Например: 10000")
+    elif data.startswith("gear_"):
+        gear = {"gear_manual": "manual", "gear_auto": "auto", "gear_any": "any"}[data]
+        set_field(user_id, "gearbox", gear)
+        STATE.pop(user_id, None)
+        budget, city, _, _ = get_user(user_id)
+        send(chat_id,
+             f"✅ Поиск настроен: до {budget} zł, {city}, коробка: {gear}.\n"
+             "Бесплатно: подборка раз в день. Premium: алерт сразу, как появится машина.",
+             main_menu())
+    elif data == "check":
+        STATE[user_id] = "check"
+        send(chat_id, "Пришли ссылку или текст объявления — проверю красные флаги.")
+    elif data == "premium":
+        send(chat_id,
+             "⭐ <b>Premium — 29 zł/мес</b>\n"
+             "• Мгновенные алерты о новых машинах\n"
+             "• Проверка объявлений без лимита\n"
+             "• Оценка цены: дорого / нормально / халява\n\n"
+             "Оплата подключается следующим шагом.",
+             main_menu())
+    elif data == "profile":
+        budget, city, gear, premium = get_user(user_id)
+        send(chat_id,
+             f"👤 Бюджет: {budget or '—'} zł\n🏙 Город: {city or '—'}\n"
+             f"⚙️ Коробка: {gear or '—'}\n⭐ Premium: {'да' if premium else 'нет'}",
+             main_menu())
+
+
+def main():
+    if not TOKEN:
+        raise SystemExit("Set BOT_TOKEN env var first (from @BotFather).")
+    offset = 0
+    print("AutoHunter PL bot started")
+    while True:
+        try:
+            resp = call("getUpdates", offset=offset, timeout=30)
+            for upd in resp.get("result", []):
+                offset = upd["update_id"] + 1
+                if "message" in upd:
+                    handle_message(upd["message"])
+                elif "callback_query" in upd:
+                    handle_callback(upd["callback_query"])
+        except Exception as exc:  # keep the MVP alive
+            print("error:", exc)
+            time.sleep(3)
+
+
+if __name__ == "__main__":
+    main()
