@@ -15,6 +15,7 @@ import os
 import ssl
 import re
 import sqlite3
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -302,9 +303,55 @@ def run_webhook(port):
     HTTPServer(("0.0.0.0", port), Handler).serve_forever()
 
 
+LISTINGS_URL = os.environ.get(
+    "LISTINGS_URL",
+    "https://autohunter-pl.github.io/autohunter-pl/listings.json")
+_seen_ids = set()
+
+
+def fetch_listings():
+    req = urllib.request.Request(LISTINGS_URL,
+                                 headers={"User-Agent": "AutoHunterPL/1.0"})
+    with urllib.request.urlopen(req, timeout=20,
+                                context=_ssl_context()) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def alert_loop():
+    """Notify users about fresh listings matching budget/city."""
+    global _seen_ids
+    while True:
+        try:
+            cars = fetch_listings()
+            fresh = [c for c in cars if c.get("id") not in _seen_ids]
+            if _seen_ids and fresh:
+                conn = db()
+                users = conn.execute(
+                    "SELECT user_id, budget, city FROM users").fetchall()
+                conn.close()
+                for user_id, budget, city in users:
+                    for car in fresh[:20]:
+                        if budget and car.get("price", 0) > budget:
+                            continue
+                        if city and city.lower() not in (
+                                car.get("city", "").lower()):
+                            continue
+                        send(user_id,
+                             f"🔔 Новая машина под твой поиск!\n"
+                             f"🚗 {car.get('name','')}\n"
+                             f"💰 {car.get('price','')} zł · "
+                             f"📍 {car.get('city','')}\n{car.get('url','')}")
+            _seen_ids = {c.get("id") for c in cars}
+        except Exception as exc:
+            print("alert loop error:", exc)
+        time.sleep(1800)
+
+
+
 def main():
     if not TOKEN:
         raise SystemExit("Set BOT_TOKEN env var first (from @BotFather).")
+    threading.Thread(target=alert_loop, daemon=True).start()
     port = os.environ.get("PORT")
     if port:
         run_webhook(int(port))
