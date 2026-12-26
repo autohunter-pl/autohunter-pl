@@ -301,8 +301,8 @@ def handle_callback(cb):
                                         "url": result["bot_invoice_url"]}]]})
         except Exception as exc:
             print("crypto invoice error:", exc)
-            send(chat_id, "Не удалось создать счёт. Попробуй Stars ⭐",
-                 main_menu())
+            send(chat_id, f"Не удалось создать счёт: {exc}. "
+                          "Попробуй Stars ⭐", main_menu())
     elif data == "profile":
         budget, city, gear, premium = get_user(user_id)
         send(chat_id,
