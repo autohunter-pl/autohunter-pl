@@ -257,13 +257,13 @@ def handle_callback(cb):
         send(chat_id, "Пришли ссылку или текст объявления — проверю красные флаги.")
     elif data == "premium":
         send(chat_id,
-             "⭐ <b>Premium — 49 zł/мес</b>\n"
+             "⭐ <b>Premium — 300 ⭐ или 8 USDT / 30 дней</b>\n"
              "• Мгновенные алерты о новых машинах\n"
              "• Проверка объявлений без лимита\n"
              "• Оценка цены: дорого / нормально / халява\n\n"
-             "Оплата Telegram Stars — нажми кнопку ниже.",
+             "Выбери способ оплаты ниже.",
              {"inline_keyboard": [
-                 [{"text": "⭐ Купить Premium — 250 Stars",
+                 [{"text": "⭐ Купить Premium — 300 Stars",
                    "callback_data": "buy_premium"}],
                  [{"text": "₿ Купить Premium — крипта (USDT)",
                    "callback_data": "buy_crypto"}]]})
@@ -272,7 +272,7 @@ def handle_callback(cb):
              title="AutoHunter PL Premium",
              description="Мгновенные алерты о новых машинах на 30 дней",
              payload="premium_30d", currency="XTR",
-             prices=[{"label": "Premium 30 дней", "amount": 250}])
+             prices=[{"label": "Premium 30 дней", "amount": 300}])
 
     elif data == "buy_crypto":
         token = os.environ.get("CRYPTO_PAY_TOKEN", "")
@@ -284,7 +284,7 @@ def handle_callback(cb):
             req = urllib.request.Request(
                 "https://pay.crypt.bot/api/createInvoice",
                 data=json.dumps({
-                    "asset": "USDT", "amount": "12",
+                    "asset": "USDT", "amount": "8",
                     "description": "AutoHunter PL Premium 30 дней",
                     "payload": f"premium:{user_id}",
                     "paid_btn_name": "callback",
@@ -296,9 +296,9 @@ def handle_callback(cb):
             with urllib.request.urlopen(req, timeout=20,
                                         context=_ssl_context()) as resp:
                 result = json.loads(resp.read().decode())["result"]
-            send(chat_id, "₿ Оплата криптой: 12 USDT за 30 дней Premium.\n"
+            send(chat_id, "₿ Оплата криптой: 8 USDT за 30 дней Premium.\n"
                           "После оплаты Premium включится автоматически.",
-                 {"inline_keyboard": [[{"text": "💳 Оплатить 12 USDT",
+                 {"inline_keyboard": [[{"text": "💳 Оплатить 8 USDT",
                                         "url": result["bot_invoice_url"]}]]})
         except Exception as exc:
             print("crypto invoice error:", exc)
