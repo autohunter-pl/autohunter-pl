@@ -291,7 +291,8 @@ def handle_callback(cb):
                     "paid_btn_url": "https://t.me/auto_hunter_pl_bot",
                 }).encode(),
                 headers={"Crypto-Pay-API-Token": token,
-                         "Content-Type": "application/json"})
+                         "Content-Type": "application/json",
+                         "User-Agent": "AutoHunterPL/1.0"})
             with urllib.request.urlopen(req, timeout=20,
                                         context=_ssl_context()) as resp:
                 result = json.loads(resp.read().decode())["result"]
