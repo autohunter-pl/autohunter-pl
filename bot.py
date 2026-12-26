@@ -264,9 +264,51 @@ def handle_callback(cb):
              main_menu())
 
 
+def run_webhook(port):
+    """Webhook mode for free hosting (Render): Telegram pushes updates."""
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"AutoHunter PL bot is alive")
+
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length", 0))
+            try:
+                upd = json.loads(self.rfile.read(length) or b"{}")
+                if "message" in upd:
+                    handle_message(upd["message"])
+                elif "callback_query" in upd:
+                    handle_callback(upd["callback_query"])
+            except Exception as exc:
+                print("webhook error:", exc)
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"ok")
+
+        def log_message(self, *args):
+            pass
+
+    base = os.environ.get("RENDER_EXTERNAL_URL", "").rstrip("/")
+    if base:
+        try:
+            call("setWebhook", url=f"{base}/webhook")
+            print("Webhook set:", base)
+        except Exception as exc:
+            print("setWebhook error:", exc)
+    print("AutoHunter PL bot started (webhook)")
+    HTTPServer(("0.0.0.0", port), Handler).serve_forever()
+
+
 def main():
     if not TOKEN:
         raise SystemExit("Set BOT_TOKEN env var first (from @BotFather).")
+    port = os.environ.get("PORT")
+    if port:
+        run_webhook(int(port))
+        return
     offset = 0
     print("AutoHunter PL bot started")
     while True:
