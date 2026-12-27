@@ -493,10 +493,44 @@ def run_webhook(port):
     HTTPServer(("0.0.0.0", port), Handler).serve_forever()
 
 
-LISTINGS_URL = os.environ.get(
-    "LISTINGS_URL",
-    "https://autohunter-pl.github.io/autohunter-pl/listings.json")
-_seen_ids = set()
+_alert_watermark = int(time.time())
+
+
+def alert_loop():
+    """Notify Premium users about fresh cars from the database."""
+    global _alert_watermark
+    while True:
+        time.sleep(1800)
+        try:
+            if not SUPABASE_URL:
+                continue
+            cars = _sb("GET", "cars?select=id,name,price,city,url,source,created"
+                              f"&created=gt.{_alert_watermark}"
+                              "&order=created.asc&limit=100")
+            if not cars:
+                continue
+            _alert_watermark = max(c.get("created") or _alert_watermark
+                                   for c in cars)
+            rows = _sb("GET", "users?premium=eq.1&select=user_id,budget,city")
+            for r in rows:
+                sent = 0
+                for car in cars:
+                    if sent >= 5:
+                        break
+                    if r.get("budget") and car.get("price", 0) > r["budget"]:
+                        continue
+                    if r.get("city") and r["city"].lower() not in (
+                            car.get("city", "").lower()):
+                        continue
+                    send(r["user_id"],
+                         f"🔔 Новая машина под твой поиск!\n"
+                         f"🚗 {car.get('name','')}\n"
+                         f"💰 {car.get('price','')} zł · "
+                         f"📍 {car.get('city','')} · {car.get('source','')}\n"
+                         f"{car.get('url','')}")
+                    sent += 1
+        except Exception as exc:
+            print("alert loop error:", exc)
 
 
 def fetch_listings():
