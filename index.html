@@ -130,7 +130,7 @@ function render(){
     && (!q || (c.name + " " + c.meta).toLowerCase().includes(q)));
   if (sort === "cheap") list.sort((a,b) => a.price - b.price);
   if (sort === "expensive") list.sort((a,b) => b.price - a.price);
-  if (sort === "new") list.sort((a,b) => b.id - a.id);
+  if (sort === "new") list.sort((a,b) => (b.created || 0) - (a.created || 0) || b.id - a.id);
   document.getElementById("count").textContent =
     "Найдено машин: " + (TOTAL || list.length).toLocaleString("ru-RU") + " · OLX + Facebook Marketplace";
   document.getElementById("cars").innerHTML = list.length ? list.map(c => `
@@ -140,7 +140,7 @@ function render(){
         <div class="row"><div class="name">${c.name}</div>
         <div class="price">${c.price.toLocaleString("ru-RU")} zł</div></div>
         <div class="meta">${IS_PREMIUM ? (c.meta||"") : (c.meta||"").split("<br>🛡")[0] + '<br>🛡 Страховка и техосмотр: <b style="color:#facc15">🔒 Premium</b>'}</div>
-        <span class="badge ${c.cls}">${c.badge}</span> <span class="badge good">${c.url.includes("facebook.com") ? "Facebook Marketplace" : "OLX"}</span>
+        <span class="badge ${c.cls}">${c.badge}</span> <span class="badge good">${c.source || (c.url.includes("facebook.com") ? "Facebook Marketplace" : "OLX")}</span>
         <div class="actions">
           <button class="open" data-url="${c.url}">Открыть объявление</button>
           <button class="fav" data-fav="${c.id}">${favs.has(c.id) ? "♥ В избранном" : "♡ В избранное"}</button>
@@ -200,7 +200,7 @@ function loadCars(reset) {
   const budgetMin = +document.getElementById("budgetMin").value;
   const sortMode = document.getElementById("sort").value;
   const order = sortMode === "cheap" ? "price.asc" :
-                sortMode === "expensive" ? "price.desc" : "id.desc";
+                sortMode === "expensive" ? "price.desc" : "created.desc.nullslast,id.desc";
   let q = SB_URL + "/rest/v1/cars?select=*&price=gte." + budgetMin +
           "&price=lte." + budget + "&order=" + order + "&limit=50&offset=" + PAGE * 50;
   if (brand) q += "&brand=eq." + encodeURIComponent(brand);
