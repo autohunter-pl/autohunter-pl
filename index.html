@@ -180,7 +180,7 @@ function render(){
     const favCars = JSON.parse(localStorage.getItem("favCars") || "{}");
     Object.values(favCars).forEach(fc => {
       if (fc && !CARS.some(c => c.id === fc.id))
-        CARS.push({...fc, badge: "❌ Объявление снято — машина продана", cls: "bad"});
+        CARS.push(fc);
     });
   }
   let list = CARS.filter(c => (!onlyFavs || favs.has(c.id)) && (city === "Вся Польша" || c.city === city) && c.price <= budget && c.price >= budgetMin && (!brand || c.name.toLowerCase().includes(brand.toLowerCase()))
