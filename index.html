@@ -90,7 +90,7 @@ BRANDS.forEach(b => {
   o.textContent = b === "Все" ? "🚗 Все марки" : b;
   document.getElementById("brandSel").appendChild(o);
 });
-document.getElementById("brandSel").onchange = (e) => { brand = e.target.value; render(); };
+document.getElementById("brandSel").onchange = (e) => { brand = e.target.value; render(); window.loadCars && loadCars(true); };
 const CITIES = ["Вся Польша","Warszawa","Kraków","Łódź","Wrocław","Poznań","Gdańsk","Szczecin","Bydgoszcz","Lublin","Białystok","Katowice","Gdynia","Częstochowa","Radom","Sosnowiec","Toruń","Kielce","Gliwice","Zabrze","Olsztyn","Bielsko-Biała","Rzeszów","Bytom","Zielona Góra","Rybnik","Ruda Śląska","Tychy","Opole","Gorzów Wielkopolski","Dąbrowa Górnicza","Elbląg","Płock","Wałbrzych","Włocławek","Tarnów","Chorzów","Kalisz","Koszalin","Legnica","Grudziądz","Jaworzno","Słupsk","Jastrzębie-Zdrój","Nowy Sącz","Jelenia Góra","Konin","Piotrków Trybunalski","Mysłowice","Piła","Inowrocław","Lubin","Ostrów Wielkopolski","Suwałki","Stargard","Gniezno","Siedlce","Mielec","Tczew","Przemyśl","Będzin","Zgierz","Łomża","Żory","Tomaszów Mazowiecki","Chełm","Zamość","Kędzierzyn-Koźle","Leszno","Łowicz"];
 let city = "Вся Польша";
 let onlyFavs = false;
@@ -106,7 +106,7 @@ CITIES.forEach(c => {
   o.textContent = c === "Вся Польша" ? "📍 Вся Польша" : c;
   document.getElementById("citySel").appendChild(o);
 });
-document.getElementById("citySel").onchange = (e) => { city = e.target.value; render(); };
+document.getElementById("citySel").onchange = (e) => { city = e.target.value; render(); window.loadCars && loadCars(true); };
 
 
 function render(){
@@ -131,7 +131,7 @@ function render(){
   if (sort === "expensive") list.sort((a,b) => b.price - a.price);
   if (sort === "best") list.sort((a,b) => (a.cls === b.cls ? a.price - b.price : a.cls === "good" ? -1 : 1));
   document.getElementById("count").textContent =
-    "Найдено машин: " + list.length + " · OLX + Facebook Marketplace";
+    "Найдено машин: " + (TOTAL || list.length).toLocaleString("ru-RU") + " · OLX + Facebook Marketplace";
   document.getElementById("cars").innerHTML = list.length ? list.map(c => `
     <article class="card">
       <img loading="lazy" src="${c.photo}" alt="${c.name}" data-detail="${c.id}" style="cursor:pointer">
@@ -179,8 +179,8 @@ document.getElementById("favtab").onclick = (e) => {
   e.target.textContent = "♥ Избранное (" + favs.size + ")";
   render();
 };
-document.getElementById("budget").oninput = render;
-document.getElementById("budgetMin").oninput = render;
+let _bt; document.getElementById("budget").oninput = () => { render(); clearTimeout(_bt); _bt = setTimeout(() => loadCars(true), 600); };
+document.getElementById("budgetMin").oninput = () => { render(); clearTimeout(_bt); _bt = setTimeout(() => loadCars(true), 600); };
 document.getElementById("sort").onchange = render;
 render();
 if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
@@ -190,12 +190,34 @@ if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
       if (b && IS_PREMIUM) { b.textContent = "✅ Premium активен"; b.disabled = true; }
     }).catch(() => {});
 }
+const SB_URL = "https://fglzwetbfkadanxmqdbs.supabase.co";
+const SB_KEY = "sb_publishable_fF4jfYwr05sQkvccuF_1-Q_I1hzucX9";
+let PAGE = 0, LOADING = false, TOTAL = 0;
+function loadCars(reset) {
+  if (LOADING) return; LOADING = true;
+  if (reset) { PAGE = 0; CARS = CARS.filter(c => c.url.includes("facebook.com")); }
+  const budget = +document.getElementById("budget").value;
+  const budgetMin = +document.getElementById("budgetMin").value;
+  let q = SB_URL + "/rest/v1/cars?select=*&price=gte." + budgetMin +
+          "&price=lte." + budget + "&order=id.desc&limit=50&offset=" + PAGE * 50;
+  if (brand) q += "&brand=eq." + encodeURIComponent(brand);
+  if (city !== "Вся Польша") q += "&city=eq." + encodeURIComponent(city);
+  fetch(q, {headers: {apikey: SB_KEY, Authorization: "Bearer " + SB_KEY,
+                      Prefer: "count=exact"}})
+    .then(r => { TOTAL = +(r.headers.get("content-range") || "0/0").split("/")[1];
+                 return r.json(); })
+    .then(rows => { if (rows.length) { CARS = CARS.concat(rows); PAGE++; }
+                    LOADING = false; render(); })
+    .catch(() => { LOADING = false; });
+}
+window.addEventListener("scroll", () => {
+  if (window.innerHeight + window.scrollY > document.body.offsetHeight - 1200)
+    loadCars(false);
+});
 fetch("marketplace.json?t=" + Date.now()).then(r => r.ok ? r.json() : []).then(mp => {
   if (mp.length) { CARS = mp.concat(CARS); render(); }
 }).catch(() => {});
-fetch("listings.json?t=" + Date.now()).then(r => r.ok ? r.json() : []).then(fresh => {
-  if (fresh.length) { CARS = fresh.concat(CARS); render(); }
-}).catch(() => {});
+loadCars(true);
 </script>
 <nav class="bottomnav">
   <button id="navCars" class="on">🔎<br>Поиск</button>
