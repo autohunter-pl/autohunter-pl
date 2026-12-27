@@ -117,6 +117,11 @@ function distText(carCity) {
   const h = Math.sin(dLat/2)**2 + Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLon/2)**2;
   return " · 📍 ~" + Math.round(2*R*Math.asin(Math.sqrt(h))) + " км от " + home;
 }
+function chipBadge(c) {
+  const t = ((c.name || "") + " " + (c.desc || "")).toLowerCase();
+  return /chip|tuning|stage\s?\d|remap|program.*mocy|podniesiona moc|\b\d{3}\s?km\b.*chip/.test(t)
+    ? ' <span class="badge warn">🔥 Чип/тюнинг</span>' : "";
+}
 function checkFlags(c) {
   const flags = [];
   const meta = (c.meta || "").toLowerCase();
@@ -193,7 +198,7 @@ function render(){
         <div class="price">${c.price.toLocaleString("ru-RU")} zł</div></div>
         <div class="meta">${IS_PREMIUM ? (c.meta||"") + distText(c.city) : (c.meta||"").split("<br>🛡")[0] + distText(c.city) + '<br>🛡 Страховка и техосмотр: <b style="color:#facc15">🔒 Premium</b>'}</div>
         <span class="badge ${c.cls}">${c.badge}</span>
- <span class="badge good">${c.source || (c.url.includes("facebook.com") ? "Facebook Marketplace" : "OLX")}</span>
+ <span class="badge good">${c.source || (c.url.includes("facebook.com") ? "Facebook Marketplace" : "OLX")}</span>${chipBadge(c)}
         <div class="actions">
           <button class="open" data-url="${c.url}">Открыть объявление</button>
           <button class="fav" data-fav="${c.id}">${favs.has(c.id) ? "♥ В избранном" : "♡ В избранное"}</button>
