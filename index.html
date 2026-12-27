@@ -166,10 +166,10 @@ document.getElementById("favtab").onclick = (e) => {
 document.getElementById("budget").oninput = render;
 document.getElementById("sort").onchange = render;
 render();
-fetch("marketplace.json").then(r => r.ok ? r.json() : []).then(mp => {
+fetch("marketplace.json?t=" + Date.now()).then(r => r.ok ? r.json() : []).then(mp => {
   if (mp.length) { CARS = mp.concat(CARS); render(); }
 }).catch(() => {});
-fetch("listings.json").then(r => r.ok ? r.json() : []).then(fresh => {
+fetch("listings.json?t=" + Date.now()).then(r => r.ok ? r.json() : []).then(fresh => {
   if (fresh.length) { CARS = fresh.concat(CARS); render(); }
 }).catch(() => {});
 </script>
