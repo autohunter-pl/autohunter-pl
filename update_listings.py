@@ -13,7 +13,7 @@ QUERIES = ["BMW", "Mercedes-Benz", "Audi", "Volkswagen", "Toyota",
            "Nissan", "Mazda", "Mitsubishi", "Subaru", "Peugeot",
            "Renault", "Seat", "Volvo", "Fiat"]
 MAX_PRICE = 60000
-PER_QUERY = 6
+PER_QUERY = 50
 
 
 def ssl_context():
