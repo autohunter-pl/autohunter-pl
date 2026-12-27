@@ -217,9 +217,6 @@ window.addEventListener("scroll", () => {
   if (window.innerHeight + window.scrollY > document.body.offsetHeight - 1200)
     loadCars(false);
 });
-fetch("marketplace.json?t=" + Date.now()).then(r => r.ok ? r.json() : []).then(mp => {
-  if (mp.length) { CARS = mp.concat(CARS); render(); }
-}).catch(() => {});
 loadCars(true);
 </script>
 <nav class="bottomnav">
