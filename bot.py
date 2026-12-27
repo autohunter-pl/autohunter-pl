@@ -240,7 +240,32 @@ def handle_message(msg):
                       "теперь приходят сразу.", main_menu())
         return
 
-    if text.startswith("/logs") or text.startswith("/stats"):
+    if text.startswith("/stats"):
+        owner = os.environ.get("OWNER_ID")
+        if not owner or str(user_id) != owner:
+            return
+        try:
+            users = _sb("GET", "users?select=user_id,premium")
+            from datetime import datetime, timezone, timedelta
+            today = (datetime.now(timezone.utc) - timedelta(hours=1)).strftime("%Y-%m-%d")
+            events = _sb("GET", f"events?select=user_id,event&created_at=gte.{today}T00:00:00Z&limit=1000")
+        except Exception as exc:
+            send(chat_id, f"Статистика пока недоступна: {exc}")
+            return
+        premium = sum(1 for u in users if u.get("premium"))
+        uniq = len({e.get("user_id") for e in events if e.get("user_id")})
+        from collections import Counter
+        top = Counter(e.get("event") for e in events).most_common(6)
+        lines = ["📊 <b>Статистика AutoHunter</b>",
+                 f"👥 Пользователей всего: {len(users)}",
+                 f"⭐ Premium: {premium}",
+                 f"📅 Сегодня активных: {uniq}, действий: {len(events)}"]
+        for name, count in top:
+            lines.append(f"• {name}: {count}")
+        send(chat_id, "\n".join(lines))
+        return
+
+    if text.startswith("/logs"):
         owner = os.environ.get("OWNER_ID")
         if not owner or str(user_id) != owner:
             return

@@ -239,6 +239,7 @@ logEvent("app_open", "");
   <button id="navCars" class="on">🔎<br>Поиск</button>
   <button id="navFav">♥<br>Избранное</button>
   <button id="navPremium">⭐<br>Premium</button>
+  <button id="navShare">📤<br>Поделиться</button>
   <button id="navSupport">💬<br>Поддержка</button>
 </nav>
 <script>
@@ -259,6 +260,13 @@ document.getElementById("navFav").onclick = () => {
 document.getElementById("navPremium").onclick = () => {
   logEvent("premium_open", "");
   document.getElementById("premiumScreen").style.display = "block";
+};
+document.getElementById("navShare").onclick = () => {
+  logEvent("share", "");
+  const text = encodeURIComponent("🚗 29 000+ машин в Польше с OLX, Otomoto и Facebook Marketplace прямо в Telegram. Сначала самые свежие объявления!");
+  const url = "https://t.me/share/url?url=" + encodeURIComponent("https://t.me/auto_hunter_pl_bot") + "&text=" + text;
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
+  else window.open(url);
 };
 document.getElementById("navSupport").onclick = () => {
   logEvent("support_open", "");
