@@ -40,7 +40,6 @@
 .bottomnav button{flex:1;background:none;border:none;color:#9fb3c8;font-size:12px;padding:6px 0}
 .bottomnav button.on{color:#2ea6ff;font-weight:700}
 body{padding-bottom:76px}
-.filters{position:sticky;top:0;background:#0f1923;padding:10px 0;z-index:5}
 </style>
 </head>
 <body>
@@ -51,6 +50,7 @@ body{padding-bottom:76px}
 
 <section class="filters">
     <label>Бюджет до</label>
+  <input id="budgetMin" type="range" min="500" max="60000" step="500" value="500">
   <input id="budget" type="range" min="500" max="60000" step="1000" value="60000">
   <div class="budget" id="budgetVal">60 000 zł</div>
   <div style="display:flex;gap:8px;margin-top:10px">
@@ -112,8 +112,9 @@ function render(){
   document.querySelectorAll("#cities .chip").forEach((el,i)=>
     el.classList.toggle("on", CITIES[i] === city));
   const budget = +document.getElementById("budget").value;
+  const budgetMin = +document.getElementById("budgetMin").value;
   document.getElementById("budgetVal").textContent =
-    budget.toLocaleString("ru-RU") + " zł";
+    "от " + budgetMin.toLocaleString("ru-RU") + " до " + budget.toLocaleString("ru-RU") + " zł";
   const q = "";
   const sort = document.getElementById("sort").value;
   if (onlyFavs) {
@@ -123,7 +124,7 @@ function render(){
         CARS.push({...fc, badge: "❌ Объявление снято — машина продана", cls: "bad"});
     });
   }
-  let list = CARS.filter(c => (!onlyFavs || favs.has(c.id)) && (city === "Вся Польша" || c.city === city) && c.price <= budget && (!brand || c.name.toLowerCase().includes(brand.toLowerCase()))
+  let list = CARS.filter(c => (!onlyFavs || favs.has(c.id)) && (city === "Вся Польша" || c.city === city) && c.price <= budget && c.price >= budgetMin && (!brand || c.name.toLowerCase().includes(brand.toLowerCase()))
     && (!q || (c.name + " " + c.meta).toLowerCase().includes(q)));
   if (sort === "cheap") list.sort((a,b) => a.price - b.price);
   if (sort === "expensive") list.sort((a,b) => b.price - a.price);
@@ -137,7 +138,7 @@ function render(){
         <div class="row"><div class="name">${c.name}</div>
         <div class="price">${c.price.toLocaleString("ru-RU")} zł</div></div>
         <div class="meta">${c.meta.split("<br>🛡")[0]}<br>🛡 Страховка и техосмотр: <b style="color:#facc15">🔒 Premium</b></div>
-        <span class="badge ${c.cls}">${c.badge}</span> ${c.deal ? `<span class="badge good">${c.deal}</span>` : ""} <span class="badge good">${c.url.includes("facebook.com") ? "Facebook Marketplace" : "OLX"}</span>
+        <span class="badge ${c.cls}">${c.badge}</span> <span class="badge good">${c.url.includes("facebook.com") ? "Facebook Marketplace" : "OLX"}</span>
         <div class="actions">
           <button class="open" data-url="${c.url}">Открыть объявление</button>
           <button class="fav" data-fav="${c.id}">${favs.has(c.id) ? "♥ В избранном" : "♡ В избранное"}</button>
@@ -153,7 +154,7 @@ function render(){
       <h2 style="margin:14px 0 4px">${c.name}</h2>
       <div style="font-size:26px;font-weight:800;color:#7dd3fc">${c.price.toLocaleString("ru-RU")} zł</div>
       <div class="meta" style="margin:10px 0">${c.meta.split("<br>🛡")[0]}<br>🛡 Страховка и техосмотр: <b style="color:#facc15">🔒 Premium</b></div>
-      <span class="badge ${c.cls}">${c.badge}</span> ${c.deal ? `<span class="badge good">${c.deal}</span>` : ""}
+      <span class="badge ${c.cls}">${c.badge}</span>
       <button onclick="window.open('${c.url}')" style="width:100%;padding:16px;border:none;border-radius:16px;background:#38bdf8;color:#082f49;font-size:16px;font-weight:800;margin-top:16px">Открыть объявление</button>`;
     document.getElementById("detailScreen").style.display = "block";
     window.scrollTo(0,0);
@@ -178,6 +179,7 @@ document.getElementById("favtab").onclick = (e) => {
   render();
 };
 document.getElementById("budget").oninput = render;
+document.getElementById("budgetMin").oninput = render;
 document.getElementById("sort").onchange = render;
 render();
 fetch("marketplace.json?t=" + Date.now()).then(r => r.ok ? r.json() : []).then(mp => {
