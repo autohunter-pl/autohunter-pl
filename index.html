@@ -195,7 +195,7 @@ const SB_URL = "https://fglzwetbfkadanxmqdbs.supabase.co";
 const SB_KEY = "sb_publishable_fF4jfYwr05sQkvccuF_1-Q_I1hzucX9";
 function loadCars(reset) {
   if (LOADING) return; LOADING = true;
-  if (reset) { PAGE = 0; CARS = CARS.filter(c => c.url.includes("facebook.com")); }
+  if (reset) { PAGE = 0; CARS = CARS.filter(c => c.id < 100); }
   const budget = +document.getElementById("budget").value;
   const budgetMin = +document.getElementById("budgetMin").value;
   const sortMode = document.getElementById("sort").value;
