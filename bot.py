@@ -246,6 +246,17 @@ def handle_message(msg):
                          "data": "premium"})
         return
     if text.startswith("/start"):
+        owner = os.environ.get("OWNER_ID")
+        if owner and str(user_id) != owner:
+            u = msg["from"]
+            name = u.get("first_name", "")
+            uname = "@" + u["username"] if u.get("username") else "без юзернейма"
+            try:
+                send(int(owner),
+                     f"👤 Новый пользователь нажал /start\n"
+                     f"{name} {uname}\nID: {user_id}")
+            except Exception:
+                pass
         send(chat_id,
              "🚗 <b>AutoHunter PL</b>\n"
              "Нахожу дешёвые живые машины в Польше и предупреждаю о хламе до поездки.\n\n"
