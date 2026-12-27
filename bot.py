@@ -180,8 +180,8 @@ def get_user(user_id):
                 active = 1 if (r.get("premium") and
                                (not until or until > int(time.time()))) else 0
                 return (r.get("budget"), r.get("city"), r.get("gearbox"),
-                        active)
-            return (None, None, None, 0)
+                        active, until)
+            return (None, None, None, 0, 0)
         except Exception as exc:
             log.warning("supabase get failed: %s", exc)
     conn = db()
@@ -190,7 +190,7 @@ def get_user(user_id):
         (user_id,),
     ).fetchone()
     conn.close()
-    return row or (None, None, None, 0)
+    return (row + (0,)) if row else (None, None, None, 0, 0)
 
 
 def score_listing(text):
@@ -470,10 +470,12 @@ def run_webhook(port):
                 from urllib.parse import urlparse, parse_qs
                 uid = parse_qs(urlparse(self.path).query).get("uid", ["0"])[0]
                 try:
-                    prem = get_user(int(uid))[3]
+                    user = get_user(int(uid))
+                    prem, until = user[3], user[4]
                 except Exception:
-                    prem = 0
-                body = json.dumps({"premium": bool(prem)}).encode()
+                    prem, until = 0, 0
+                body = json.dumps({"premium": bool(prem),
+                                   "until": until}).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Access-Control-Allow-Origin", "*")

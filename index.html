@@ -279,7 +279,12 @@ if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
   fetch("https://autohunter-pl.onrender.com/premium?uid=" + tg.initDataUnsafe.user.id)
     .then(r => r.json()).then(d => { IS_PREMIUM = !!d.premium; render();
       const b = document.getElementById("premiumBuy");
-      if (b && IS_PREMIUM) { b.textContent = "✅ Premium активен"; b.disabled = true; }
+      if (b && IS_PREMIUM) {
+        b.textContent = d.until
+          ? "✅ Premium до " + new Date(d.until * 1000).toLocaleDateString("ru-RU")
+          : "✅ Premium активен";
+        b.disabled = true;
+      }
     }).catch(() => {});
 }
 const SB_URL = "https://fglzwetbfkadanxmqdbs.supabase.co";
