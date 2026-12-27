@@ -27,7 +27,7 @@ def ssl_context():
 def fetch(query):
     params = urllib.parse.urlencode({
         "offset": 0, "limit": PER_QUERY, "category_id": 84,
-        "filter_float_price:to": MAX_PRICE, "query": query,
+        "filter_float_price:from": 500, "filter_float_price:to": MAX_PRICE, "query": query,
         "sort_by": "created_at:desc",
     })
     req = urllib.request.Request(
@@ -63,6 +63,12 @@ def to_card(offer, idx):
     photo = (photos[0]["link"].replace("{width}", "800")
              .replace("{height}", "600")) if photos else ""
     damaged = param(offer, "condition").get("key") == "damaged"
+    desc = (offer.get("description") or "").lower()
+    import re as _re
+    oc = bool(_re.search(r"\boc\b|ubezpiecz", desc))
+    tech = bool(_re.search(r"przegl|badania techniczne|\bbt\b", desc))
+    docs_line = ("<br>🛡 Страховка OC: " + ("есть" if oc else "неизвестно")
+                 + " · 🔧 Техосмотр: " + ("есть" if tech else "неизвестно"))
     return {
         "id": 1000 + idx,
         "name": offer["title"][:60],
@@ -70,7 +76,7 @@ def to_card(offer, idx):
         "city": "Katowice" if city in ("Katowice",) else city,
         "photo": photo,
         "url": offer["url"],
-        "meta": f"{year} · {fuel} · {gear}<br>{mileage} · {city}",
+        "meta": f"{year} · {fuel} · {gear}<br>{mileage} · {city}{docs_line}",
         "badge": "Повреждена по объявлению" if damaged else "Свежее объявление",
         "cls": "warn" if damaged else "good",
     }
