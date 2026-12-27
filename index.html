@@ -123,11 +123,6 @@ function checkFlags(c) {
   if ((c.badge || "").includes("Повреждена")) flags.push("⚠️ В объявлении указано повреждение");
   if (meta.includes("страховка oc: неизвестно")) flags.push("🛡 Страховка OC не указана — спроси продавца");
   if (meta.includes("техосмотр: неизвестно")) flags.push("🔧 Техосмотр не указан — спроси продавца");
-  const km = meta.match(/(\d[\d\s]*)\s*км/) || meta.match(/(\d+)k km/);
-  if (km) {
-    const val = km[0].includes("k") ? parseInt(km[1]) * 1000 : parseInt(km[1].replace(/\s/g, ""));
-    if (val > 350000) flags.push("🛣 Большой пробег: " + val.toLocaleString("ru-RU") + " км");
-  } else flags.push("🛣 Пробег не указан — спроси продавца");
   const same = CARS.filter(x => x.brand === c.brand && x.price > 0).map(x => x.price).sort((a,b) => a-b);
   if (same.length >= 10) {
     const median = same[Math.floor(same.length/2)];
