@@ -70,6 +70,7 @@ body{padding-bottom:76px}
 
 <script>
 const tg = window.Telegram?.WebApp;
+let IS_PREMIUM = false;
 tg?.ready(); tg?.expand();
 
 let CARS = [
@@ -182,7 +183,6 @@ document.getElementById("budget").oninput = render;
 document.getElementById("budgetMin").oninput = render;
 document.getElementById("sort").onchange = render;
 render();
-let IS_PREMIUM = false;
 if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
   fetch("https://autohunter-pl.onrender.com/premium?uid=" + tg.initDataUnsafe.user.id)
     .then(r => r.json()).then(d => { IS_PREMIUM = !!d.premium; render();
