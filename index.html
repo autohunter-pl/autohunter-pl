@@ -50,6 +50,7 @@
   <input id="budget" type="range" min="3000" max="30000" step="500" value="10000">
   <div class="budget" id="budgetVal">10 000 zł</div>
   <div class="chips" id="cities"></div>
+  <div class="chips"><button class="chip" id="favtab">♥ Избранное</button></div>
   <select id="sort">
     <option value="best">Сначала лучшие</option>
     <option value="cheap">Сначала дешевле</option>
@@ -77,6 +78,7 @@ let CARS = [
 ];
 const CITIES = ["Вся Польша","Katowice","Wrocław"];
 let city = "Вся Польша";
+let onlyFavs = false;
 let source = "Все";
 const SOURCES = ["Все","OLX","Marketplace"];
 const favs = new Set(JSON.parse(localStorage.getItem("favs") || "[]"));
@@ -99,7 +101,14 @@ function render(){
     budget.toLocaleString("ru-RU") + " zł";
   const q = document.getElementById("query").value.trim().toLowerCase();
   const sort = document.getElementById("sort").value;
-  let list = CARS.filter(c => (city === "Вся Польша" || c.city === city) && c.price <= budget
+  if (onlyFavs) {
+    const favCars = JSON.parse(localStorage.getItem("favCars") || "{}");
+    Object.values(favCars).forEach(fc => {
+      if (fc && !CARS.some(c => c.id === fc.id))
+        CARS.push({...fc, badge: "❌ Объявление снято — машина продана", cls: "bad"});
+    });
+  }
+  let list = CARS.filter(c => (!onlyFavs || favs.has(c.id)) && (city === "Вся Польша" || c.city === city) && c.price <= budget
     && (!q || (c.name + " " + c.meta).toLowerCase().includes(q)));
   if (sort === "cheap") list.sort((a,b) => a.price - b.price);
   if (sort === "expensive") list.sort((a,b) => b.price - a.price);
@@ -125,18 +134,27 @@ function render(){
     tg ? tg.openLink(b.dataset.url) : window.open(b.dataset.url));
   document.querySelectorAll("[data-fav]").forEach(b => b.onclick = () => {
     const id = +b.dataset.fav;
-    favs.has(id) ? favs.delete(id) : favs.add(id);
+    const favCars = JSON.parse(localStorage.getItem("favCars") || "{}");
+    if (favs.has(id)) { favs.delete(id); delete favCars[id]; }
+    else { favs.add(id); favCars[id] = CARS.find(c => c.id === id); }
     localStorage.setItem("favs", JSON.stringify([...favs]));
+    localStorage.setItem("favCars", JSON.stringify(favCars));
     tg?.HapticFeedback?.impactOccurred("light");
     render();
   });
 }
+document.getElementById("favtab").onclick = (e) => {
+  onlyFavs = !onlyFavs;
+  e.target.className = "chip" + (onlyFavs ? " on" : "");
+  e.target.textContent = "♥ Избранное (" + favs.size + ")";
+  render();
+};
 document.getElementById("budget").oninput = render;
 document.getElementById("query").oninput = render;
 document.getElementById("sort").onchange = render;
 document.getElementById("premium").onclick = () =>
-  tg ? tg.showAlert("Premium подключается следующим шагом: 29 zł/мес")
-     : alert("Premium: 29 zł/мес");
+  tg ? tg.showAlert("Premium: 300 ⭐ или 8 USDT в боте @auto_hunter_pl_bot")
+     : alert("Premium: 300 ⭐ или 8 USDT в боте");
 render();
 fetch("listings.json").then(r => r.ok ? r.json() : []).then(fresh => {
   if (fresh.length) { CARS = fresh.concat(CARS); render(); }
