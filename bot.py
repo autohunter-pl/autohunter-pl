@@ -525,7 +525,7 @@ def alert_loop():
     """Notify Premium users about fresh cars from the database."""
     global _alert_watermark
     while True:
-        time.sleep(1800)
+        time.sleep(600)
         try:
             if not SUPABASE_URL:
                 continue
@@ -600,7 +600,7 @@ def alert_loop():
             _seen_ids = {c.get("id") for c in cars}
         except Exception as exc:
             print("alert loop error:", exc)
-        time.sleep(1800)
+        time.sleep(600)
 
 
 
