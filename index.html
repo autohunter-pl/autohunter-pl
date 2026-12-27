@@ -255,8 +255,7 @@ document.getElementById("premiumBuy").onclick = () => {
 };
 document.getElementById("navSupport").onclick = () => {
   const url = "https://t.me/IT080";
-  if (tg && tg.openLink) tg.openLink(url);
-  else window.open(url, "_blank");
+  window.location.href = url;
 };
 </script>
 <div id="premiumScreen" style="display:none;position:fixed;inset:0;background:#0f1923;z-index:20;overflow:auto;padding:20px 16px 90px">
