@@ -542,11 +542,10 @@ def alert_loop():
             cars = _sb("GET", "cars?select=id,name,price,city,url,source,created,brand"
                               f"&created=gt.{_alert_watermark}"
                               "&order=created.asc&limit=100")
-            if not cars:
-                continue
-            _alert_watermark = max(c.get("created") or _alert_watermark
-                                   for c in cars)
-            rows = _sb("GET", "users?premium=eq.1&select=user_id,budget,city,brand,premium_until")
+            if cars:
+                _alert_watermark = max(c.get("created") or _alert_watermark
+                                       for c in cars)
+            rows = _sb("GET", "users?premium=eq.1&select=user_id,budget,city,brand,premium_until") if cars else []
             for r in rows:
                 if r.get("premium_until") and r["premium_until"] < int(time.time()):
                     continue
@@ -586,65 +585,6 @@ def alert_loop():
                         "car_id": fav["car_id"], "price": car["price"]})
         except Exception as exc:
             print("alert loop error:", exc)
-
-
-def fetch_listings():
-    req = urllib.request.Request(LISTINGS_URL,
-                                 headers={"User-Agent": "AutoHunterPL/1.0"})
-    with urllib.request.urlopen(req, timeout=20,
-                                context=_ssl_context()) as resp:
-        return json.loads(resp.read().decode("utf-8"))
-
-
-def alert_loop():
-    """Notify users about fresh listings matching budget/city."""
-    global _seen_ids
-    while True:
-        try:
-            cars = fetch_listings()
-            fresh = [c for c in cars if c.get("id") not in _seen_ids]
-            if _seen_ids and fresh:
-                if SUPABASE_URL:
-                    rows = _sb("GET", "users?premium=eq.1&select=user_id,budget,city,brand,premium_until")
-                    users = [(r["user_id"], r.get("budget"), r.get("city"))
-                             for r in rows]
-                else:
-                    conn = db()
-                    users = conn.execute(
-                        "SELECT user_id, budget, city FROM users WHERE premium=1").fetchall()
-                    conn.close()
-                for user_id, budget, city in users:
-                    for car in fresh[:20]:
-                        if budget and car.get("price", 0) > budget:
-                            continue
-                        if city and city.lower() not in (
-                                car.get("city", "").lower()):
-                            continue
-                        send(user_id,
-                             f"🔔 Новая машина под твой поиск!\n"
-                             f"🚗 {car.get('name','')}\n"
-                             f"💰 {car.get('price','')} zł · "
-                             f"📍 {car.get('city','')}\n{car.get('url','')}")
-            _seen_ids = {c.get("id") for c in cars}
-            # price_drop: favorites whose price went down
-            favs = _sb("GET", "favorites?select=user_id,car_id,price&limit=500")
-            for fav in favs:
-                cars = _sb("GET", f"cars?id=eq.{fav['car_id']}"
-                                  "&select=name,price,url,city")
-                if not cars:
-                    continue
-                car = cars[0]
-                if car["price"] < fav["price"]:
-                    send(fav["user_id"],
-                         f"💸 Цена упала на машину из избранного!\n"
-                         f"🚗 {car['name']}\n"
-                         f"Была {fav['price']} zł, стала {car['price']} zł\n"
-                         f"📍 {car.get('city','')}\n{car.get('url','')}")
-                    _sb("POST", "favorites", {"user_id": fav["user_id"],
-                        "car_id": fav["car_id"], "price": car["price"]})
-        except Exception as exc:
-            print("alert loop error:", exc)
-        time.sleep(600)
 
 
 
