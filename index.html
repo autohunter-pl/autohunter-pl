@@ -59,7 +59,7 @@ body{padding-bottom:76px}
   </div>
   <div class="chips"><button class="chip" id="favtab">♥ Избранное</button></div>
   <select id="sort">
-    <option value="best">Сначала лучшие</option>
+    <option value="new">Сначала новые</option>
     <option value="cheap">Сначала дешевле</option>
     <option value="expensive">Сначала дороже</option>
   </select>
@@ -130,7 +130,7 @@ function render(){
     && (!q || (c.name + " " + c.meta).toLowerCase().includes(q)));
   if (sort === "cheap") list.sort((a,b) => a.price - b.price);
   if (sort === "expensive") list.sort((a,b) => b.price - a.price);
-  if (sort === "best") list.sort((a,b) => (a.cls === b.cls ? a.price - b.price : a.cls === "good" ? -1 : 1));
+  if (sort === "new") list.sort((a,b) => b.id - a.id);
   document.getElementById("count").textContent =
     "Найдено машин: " + (TOTAL || list.length).toLocaleString("ru-RU") + " · OLX + Facebook Marketplace";
   document.getElementById("cars").innerHTML = list.length ? list.map(c => `
@@ -182,7 +182,7 @@ document.getElementById("favtab").onclick = (e) => {
 };
 let _bt; document.getElementById("budget").oninput = () => { render(); clearTimeout(_bt); _bt = setTimeout(() => loadCars(true), 600); };
 document.getElementById("budgetMin").oninput = () => { render(); clearTimeout(_bt); _bt = setTimeout(() => loadCars(true), 600); };
-document.getElementById("sort").onchange = render;
+document.getElementById("sort").onchange = () => { render(); window.loadCars && loadCars(true); };
 render();
 if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
   fetch("https://autohunter-pl.onrender.com/premium?uid=" + tg.initDataUnsafe.user.id)
@@ -198,8 +198,11 @@ function loadCars(reset) {
   if (reset) { PAGE = 0; CARS = CARS.filter(c => c.url.includes("facebook.com")); }
   const budget = +document.getElementById("budget").value;
   const budgetMin = +document.getElementById("budgetMin").value;
+  const sortMode = document.getElementById("sort").value;
+  const order = sortMode === "cheap" ? "price.asc" :
+                sortMode === "expensive" ? "price.desc" : "id.desc";
   let q = SB_URL + "/rest/v1/cars?select=*&price=gte." + budgetMin +
-          "&price=lte." + budget + "&order=id.desc&limit=50&offset=" + PAGE * 50;
+          "&price=lte." + budget + "&order=" + order + "&limit=50&offset=" + PAGE * 50;
   if (brand) q += "&brand=eq." + encodeURIComponent(brand);
   if (city !== "Вся Польша") q += "&city=eq." + encodeURIComponent(city);
   fetch(q, {headers: {apikey: SB_KEY, Authorization: "Bearer " + SB_KEY,
