@@ -72,6 +72,17 @@ body{padding-bottom:76px}
 const tg = window.Telegram?.WebApp;
 let IS_PREMIUM = false;
 let PAGE = 0, LOADING = false, TOTAL = 0;
+function logEvent(event, detail) {
+  try {
+    const u = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
+    fetch(SB_URL + "/rest/v1/events", {method: "POST",
+      headers: {apikey: SB_KEY, Authorization: "Bearer " + SB_KEY,
+                "Content-Type": "application/json"},
+      body: JSON.stringify({user_id: u.id || 0,
+        username: u.username ? "@" + u.username : (u.first_name || "гость"),
+        event: event, detail: String(detail || "").slice(0, 200)})}).catch(() => {});
+  } catch (e) {}
+}
 tg?.ready(); tg?.expand();
 
 let CARS = [
@@ -91,7 +102,7 @@ BRANDS.forEach(b => {
   o.textContent = b === "Все" ? "🚗 Все марки" : b;
   document.getElementById("brandSel").appendChild(o);
 });
-document.getElementById("brandSel").onchange = (e) => { brand = e.target.value; render(); window.loadCars && loadCars(true); };
+document.getElementById("brandSel").onchange = (e) => { brand = e.target.value; logEvent("brand", brand || "Все"); render(); window.loadCars && loadCars(true); };
 const CITIES = ["Вся Польша","Warszawa","Kraków","Łódź","Wrocław","Poznań","Gdańsk","Szczecin","Bydgoszcz","Lublin","Białystok","Katowice","Gdynia","Częstochowa","Radom","Sosnowiec","Toruń","Kielce","Gliwice","Zabrze","Olsztyn","Bielsko-Biała","Rzeszów","Bytom","Zielona Góra","Rybnik","Ruda Śląska","Tychy","Opole","Gorzów Wielkopolski","Dąbrowa Górnicza","Elbląg","Płock","Wałbrzych","Włocławek","Tarnów","Chorzów","Kalisz","Koszalin","Legnica","Grudziądz","Jaworzno","Słupsk","Jastrzębie-Zdrój","Nowy Sącz","Jelenia Góra","Konin","Piotrków Trybunalski","Mysłowice","Piła","Inowrocław","Lubin","Ostrów Wielkopolski","Suwałki","Stargard","Gniezno","Siedlce","Mielec","Tczew","Przemyśl","Będzin","Zgierz","Łomża","Żory","Tomaszów Mazowiecki","Chełm","Zamość","Kędzierzyn-Koźle","Leszno","Łowicz"];
 let city = "Вся Польша";
 let onlyFavs = false;
@@ -107,7 +118,7 @@ CITIES.forEach(c => {
   o.textContent = c === "Вся Польша" ? "📍 Вся Польша" : c;
   document.getElementById("citySel").appendChild(o);
 });
-document.getElementById("citySel").onchange = (e) => { city = e.target.value; render(); window.loadCars && loadCars(true); };
+document.getElementById("citySel").onchange = (e) => { city = e.target.value; logEvent("city", city); render(); window.loadCars && loadCars(true); };
 
 
 function render(){
@@ -149,7 +160,8 @@ function render(){
     </article>`).join("")
     : `<div class="empty">По этим фильтрам пусто.<br>Подними бюджет или смени город.</div>`;
   document.querySelectorAll("[data-detail]").forEach(img => img.onclick = () => {
-    const c = CARS.find(x => x.id === +img.dataset.detail);
+    const c = CARS.find(x => String(x.id) === img.dataset.detail);
+    if (c) logEvent("detail", c.name + " · " + c.price + " zł · " + (c.source || ""));
     if (!c) return;
     document.getElementById("detailBody").innerHTML = `
       <img loading="lazy" src="${c.photo}" style="width:100%;border-radius:16px">
@@ -161,11 +173,14 @@ function render(){
     document.getElementById("detailScreen").style.display = "block";
     window.scrollTo(0,0);
   });
-  document.querySelectorAll("[data-url]").forEach(b => b.onclick = () =>
-    tg ? tg.openLink(b.dataset.url) : window.open(b.dataset.url));
+  document.querySelectorAll("[data-url]").forEach(b => b.onclick = () => {
+    logEvent("listing_open", b.dataset.url);
+    tg ? tg.openLink(b.dataset.url) : window.open(b.dataset.url);
+  });
   document.querySelectorAll("[data-fav]").forEach(b => b.onclick = () => {
     const id = +b.dataset.fav;
     const favCars = JSON.parse(localStorage.getItem("favCars") || "{}");
+    logEvent(favs.has(id) ? "fav_remove" : "fav_add", id);
     if (favs.has(id)) { favs.delete(id); delete favCars[id]; }
     else { favs.add(id); favCars[id] = CARS.find(c => c.id === id); }
     localStorage.setItem("favs", JSON.stringify([...favs]));
@@ -182,7 +197,7 @@ document.getElementById("favtab").onclick = (e) => {
 };
 let _bt; document.getElementById("budget").oninput = () => { render(); clearTimeout(_bt); _bt = setTimeout(() => loadCars(true), 600); };
 document.getElementById("budgetMin").oninput = () => { render(); clearTimeout(_bt); _bt = setTimeout(() => loadCars(true), 600); };
-document.getElementById("sort").onchange = () => { render(); window.loadCars && loadCars(true); };
+document.getElementById("sort").onchange = (e) => { logEvent("sort", e.target.value); render(); window.loadCars && loadCars(true); };
 render();
 if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
   fetch("https://autohunter-pl.onrender.com/premium?uid=" + tg.initDataUnsafe.user.id)
@@ -218,6 +233,7 @@ window.addEventListener("scroll", () => {
     loadCars(false);
 });
 loadCars(true);
+logEvent("app_open", "");
 </script>
 <nav class="bottomnav">
   <button id="navCars" class="on">🔎<br>Поиск</button>
@@ -241,9 +257,11 @@ document.getElementById("navFav").onclick = () => {
   window.scrollTo(0,0); render();
 };
 document.getElementById("navPremium").onclick = () => {
+  logEvent("premium_open", "");
   document.getElementById("premiumScreen").style.display = "block";
 };
 document.getElementById("navSupport").onclick = () => {
+  logEvent("support_open", "");
   const url = "https://t.me/IT080";
   window.location.href = url;
 };

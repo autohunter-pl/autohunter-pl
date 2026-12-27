@@ -240,6 +240,28 @@ def handle_message(msg):
                       "теперь приходят сразу.", main_menu())
         return
 
+    if text.startswith("/logs") or text.startswith("/stats"):
+        owner = os.environ.get("OWNER_ID")
+        if not owner or str(user_id) != owner:
+            return
+        try:
+            rows = _sb("GET", "events?select=username,event,detail,created_at"
+                              "&order=created_at.desc&limit=30")
+        except Exception as exc:
+            send(chat_id, f"Логи пока недоступны: {exc}")
+            return
+        if not rows:
+            send(chat_id, "Логов пока нет.")
+            return
+        lines = ["📋 <b>Последние действия</b>"]
+        for r in rows:
+            when = (r.get("created_at") or "")[11:16]
+            detail = (r.get("detail") or "")[:80]
+            lines.append(f"{when} {r.get('username') or '?'} — "
+                         f"{r.get('event')}" + (f": {detail}" if detail else ""))
+        send(chat_id, "\n".join(lines))
+        return
+
     if text.startswith("/start premium"):
         handle_callback({"id": "0", "from": msg["from"],
                          "message": {"chat": {"id": chat_id}},
