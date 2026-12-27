@@ -71,6 +71,7 @@ body{padding-bottom:76px}
 <script>
 const tg = window.Telegram?.WebApp;
 let IS_PREMIUM = false;
+let PAGE = 0, LOADING = false, TOTAL = 0;
 tg?.ready(); tg?.expand();
 
 let CARS = [
@@ -192,7 +193,6 @@ if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
 }
 const SB_URL = "https://fglzwetbfkadanxmqdbs.supabase.co";
 const SB_KEY = "sb_publishable_fF4jfYwr05sQkvccuF_1-Q_I1hzucX9";
-let PAGE = 0, LOADING = false, TOTAL = 0;
 function loadCars(reset) {
   if (LOADING) return; LOADING = true;
   if (reset) { PAGE = 0; CARS = CARS.filter(c => c.url.includes("facebook.com")); }
