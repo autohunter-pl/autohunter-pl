@@ -49,9 +49,8 @@ body{padding-bottom:76px}
 </header>
 
 <section class="filters">
-  <input class="search" id="query" placeholder="🔎 Какая машина? Например: BMW, Civic, дизель">
-  <label>Бюджет до</label>
-  <input id="budget" type="range" min="3000" max="60000" step="1000" value="60000">
+    <label>Бюджет до</label>
+  <input id="budget" type="range" min="500" max="60000" step="1000" value="60000">
   <div class="budget" id="budgetVal">60 000 zł</div>
   <div class="chips" id="brands"></div>
   <div class="chips" id="cities"></div>
@@ -65,7 +64,6 @@ body{padding-bottom:76px}
 <div class="count" id="count"></div>
 
 <main id="cars"></main>
-<button class="premium" id="premium">Premium — мгновенные алерты · 300 ⭐ / 8 USDT</button>
 
 <script>
 const tg = window.Telegram?.WebApp;
@@ -118,7 +116,7 @@ function render(){
   const budget = +document.getElementById("budget").value;
   document.getElementById("budgetVal").textContent =
     budget.toLocaleString("ru-RU") + " zł";
-  const q = document.getElementById("query").value.trim().toLowerCase();
+  const q = "";
   const sort = document.getElementById("sort").value;
   if (onlyFavs) {
     const favCars = JSON.parse(localStorage.getItem("favCars") || "{}");
@@ -169,11 +167,7 @@ document.getElementById("favtab").onclick = (e) => {
   render();
 };
 document.getElementById("budget").oninput = render;
-document.getElementById("query").oninput = render;
 document.getElementById("sort").onchange = render;
-document.getElementById("premium").onclick = () =>
-  tg ? tg.showAlert("Premium: 300 ⭐ или 8 USDT в боте @auto_hunter_pl_bot")
-     : alert("Premium: 300 ⭐ или 8 USDT в боте");
 render();
 fetch("listings.json").then(r => r.ok ? r.json() : []).then(fresh => {
   if (fresh.length) { CARS = fresh.concat(CARS); render(); }
@@ -185,5 +179,27 @@ fetch("listings.json").then(r => r.ok ? r.json() : []).then(fresh => {
   <button id="navPremium">⭐<br>Premium</button>
   <button id="navSupport">💬<br>Поддержка</button>
 </nav>
+<script>
+document.getElementById("navCars").onclick = () => {
+  onlyFavs = false;
+  document.getElementById("favtab").className = "chip";
+  document.getElementById("navCars").className = "on";
+  document.getElementById("navFav").className = "";
+  window.scrollTo(0,0); render();
+};
+document.getElementById("navFav").onclick = () => {
+  onlyFavs = true;
+  document.getElementById("favtab").className = "chip on";
+  document.getElementById("navFav").className = "on";
+  document.getElementById("navCars").className = "";
+  window.scrollTo(0,0); render();
+};
+document.getElementById("navPremium").onclick = () =>
+  tg ? tg.showAlert("⭐ Premium: мгновенные алерты о новых машинах, проверка без лимита, оценка цены. 300 ⭐ или 8 USDT — покупка в боте @auto_hunter_pl_bot, раздел Premium.")
+     : alert("Premium: 300 ⭐ или 8 USDT в боте");
+document.getElementById("navSupport").onclick = () =>
+  tg ? tg.showAlert("💬 Поддержка скоро появится.")
+     : alert("Поддержка скоро появится");
+</script>
 </body>
 </html>
