@@ -186,6 +186,7 @@ def check_listing(text):
 
 # Simple per-user conversation state kept in memory for the MVP.
 STATE = {}
+CHECK_COUNT = {}
 
 
 def handle_message(msg):
@@ -229,6 +230,16 @@ def handle_message(msg):
         return
     if state == "check":
         STATE.pop(user_id, None)
+        _, _, _, premium = get_user(user_id)
+        today = time.strftime("%Y-%m-%d")
+        key = (user_id, today)
+        CHECK_COUNT[key] = CHECK_COUNT.get(key, 0) + 1
+        if not premium and CHECK_COUNT[key] > 3:
+            send(chat_id,
+                 "🔒 Бесплатный лимит проверок на сегодня закончился (3/день).\n"
+                 "⭐ С Premium проверки без лимита + мгновенные алерты "
+                 "о новых машинах.", main_menu())
+            return
         send(chat_id, check_listing(text), main_menu())
         return
 
@@ -260,9 +271,34 @@ def handle_callback(cb):
     elif data == "premium":
         send(chat_id,
              "⭐ <b>Premium — 300 ⭐ или 8 USDT / 30 дней</b>\n"
-             "• Мгновенные алерты о новых машинах\n"
-             "• Проверка объявлений без лимита\n"
-             "• Оценка цены: дорого / нормально / халява\n\n"
+
+"\n"
+             "🆓 <b>Без Premium:</b>\n"
+"\n"
+             "• Лента машин и поиск\n"
+"\n"
+             "• Проверка объявлений: 3 в день\n"
+"\n"
+             "• Новые машины видишь в общей ленте\n"
+
+"\n"
+             "⭐ <b>С Premium:</b>\n"
+"\n"
+             "• 🔔 Алерт СРАЗУ, как появилась машина под твой поиск — "
+             "хорошие варианты уходят за часы, ты первый\n"
+"\n"
+             "• 🧪 Проверка объявлений без лимита\n"
+"\n"
+             "• 💰 Оценка цены: дорого / нормально / халява\n"
+
+"\n"
+             "💡 <b>Почему это того стоит:</b>\n"
+             "Хорошая машина по честной цене уходит за 2–3 часа. "
+             "Пока обычный человек вечером зайдёт полистать ленту — "
+             "её уже забрали. С Premium ты узнаёшь о ней первым "
+             "и успеваешь позвонить продавцу раньше всех.\n"
+             "Одна удачная покупка экономит 1000–2000 zł на торге "
+             "и ремонте. "
              "Выбери способ оплаты ниже.",
              {"inline_keyboard": [
                  [{"text": "⭐ Купить Premium — 300 Stars",
@@ -390,7 +426,7 @@ def alert_loop():
             if _seen_ids and fresh:
                 conn = db()
                 users = conn.execute(
-                    "SELECT user_id, budget, city FROM users").fetchall()
+                    "SELECT user_id, budget, city FROM users WHERE premium=1").fetchall()
                 conn.close()
                 for user_id, budget, city in users:
                     for car in fresh[:20]:

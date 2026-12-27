@@ -8,11 +8,12 @@ import ssl
 import urllib.parse
 import urllib.request
 
-QUERIES = ["BMW 320d", "Honda Civic", "Kia Ceed", "Opel Astra",
-           "Ford Focus", "Mitsubishi Lancer", "Subaru Impreza",
-           "Toyota Corolla", "Volkswagen Golf", "Audi A4"]
-MAX_PRICE = 15000
-PER_QUERY = 8
+QUERIES = ["BMW", "Mercedes-Benz", "Audi", "Volkswagen", "Toyota",
+           "Honda", "Ford", "Opel", "Kia", "Hyundai", "Skoda",
+           "Nissan", "Mazda", "Mitsubishi", "Subaru", "Peugeot",
+           "Renault", "Seat", "Volvo", "Fiat"]
+MAX_PRICE = 60000
+PER_QUERY = 6
 
 
 def ssl_context():
