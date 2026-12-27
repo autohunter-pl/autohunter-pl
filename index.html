@@ -206,7 +206,7 @@ document.getElementById("navSupport").onclick = () =>
      : alert("Поддержка скоро появится");
 </script>
 <div id="premiumScreen" style="display:none;position:fixed;inset:0;background:#0f1923;z-index:20;overflow:auto;padding:20px 16px 90px">
-  <button id="premiumClose" style="background:none;border:none;color:#9fb3c8;font-size:16px">‹ Назад</button>
+  <button onclick="document.getElementById('premiumScreen').style.display='none'" id="premiumClose" style="background:none;border:none;color:#9fb3c8;font-size:16px">‹ Назад</button>
   <h1 style="font-size:28px;margin:14px 0 6px">⭐ AutoHunter Premium</h1>
   <p style="color:#c7d5e4;line-height:1.5">Хорошая машина по честной цене уходит за 2–3 часа. Пока остальные вечером листают ленту — её уже забрали. Premium — это ты первый.</p>
   <div style="background:#16222f;border-radius:16px;padding:16px;margin:14px 0;line-height:1.7">
@@ -220,7 +220,7 @@ document.getElementById("navSupport").onclick = () =>
     🆓 Без Premium: лента и поиск, проверка 3 раза в день, новые машины — когда сам зайдёшь.
   </div>
   <p style="line-height:1.5">Одна удачная покупка экономит <b>1000–2000 zł</b> на торге и ремонте. Premium на 30 дней — <b>300 ⭐ или 8 USDT</b>.</p>
-  <button id="premiumBuy" style="width:100%;padding:16px;border:none;border-radius:16px;background:#facc15;color:#111;font-size:17px;font-weight:800;margin-top:10px">⭐ Купить Premium</button>
+  <button onclick="window.open('https://t.me/auto_hunter_pl_bot?start=premium')" id="premiumBuy" style="width:100%;padding:16px;border:none;border-radius:16px;background:#facc15;color:#111;font-size:17px;font-weight:800;margin-top:10px">⭐ Купить Premium</button>
 </div>
 </body>
 </html>
