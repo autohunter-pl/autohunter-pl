@@ -152,7 +152,7 @@ def upsert_user(user_id):
 
 
 def set_field(user_id, field, value):
-    assert field in {"budget", "city", "gearbox", "premium"}
+    assert field in {"budget", "city", "gearbox", "premium", "premium_until"}
     if SUPABASE_URL:
         try:
             _sb("POST", "users", {"user_id": user_id, field: value})
@@ -165,14 +165,22 @@ def set_field(user_id, field, value):
     conn.close()
 
 
+def grant_premium(user_id):
+    grant_premium(user_id)
+    set_field(user_id, "premium_until", int(time.time()) + 30 * 86400)
+
+
 def get_user(user_id):
     if SUPABASE_URL:
         try:
-            rows = _sb("GET", f"users?user_id=eq.{user_id}&select=budget,city,gearbox,premium")
+            rows = _sb("GET", f"users?user_id=eq.{user_id}&select=budget,city,gearbox,premium,premium_until")
             if rows:
                 r = rows[0]
+                until = r.get("premium_until") or 0
+                active = 1 if (r.get("premium") and
+                               (not until or until > int(time.time()))) else 0
                 return (r.get("budget"), r.get("city"), r.get("gearbox"),
-                        r.get("premium") or 0)
+                        active)
             return (None, None, None, 0)
         except Exception as exc:
             log.warning("supabase get failed: %s", exc)
@@ -235,7 +243,7 @@ def handle_message(msg):
     upsert_user(user_id)
 
     if msg.get("successful_payment"):
-        set_field(user_id, "premium", 1)
+        grant_premium(user_id)
         send(chat_id, "⭐ Premium включён на 30 дней! Алерты о новых машинах "
                       "теперь приходят сразу.", main_menu())
         return
@@ -485,7 +493,7 @@ def run_webhook(port):
                     if payload.startswith("premium:"):
                         uid = int(payload.split(":")[1])
                         upsert_user(uid)
-                        set_field(uid, "premium", 1)
+                        grant_premium(uid)
                         send(uid, "⭐ Premium включён на 30 дней! "
                                   "Спасибо за оплату криптой.")
                     self.send_response(200); self.end_headers()
@@ -536,8 +544,10 @@ def alert_loop():
                 continue
             _alert_watermark = max(c.get("created") or _alert_watermark
                                    for c in cars)
-            rows = _sb("GET", "users?premium=eq.1&select=user_id,budget,city,brand")
+            rows = _sb("GET", "users?premium=eq.1&select=user_id,budget,city,brand,premium_until")
             for r in rows:
+                if r.get("premium_until") and r["premium_until"] < int(time.time()):
+                    continue
                 sent = 0
                 for car in cars:
                     if sent >= 5:
@@ -577,7 +587,7 @@ def alert_loop():
             fresh = [c for c in cars if c.get("id") not in _seen_ids]
             if _seen_ids and fresh:
                 if SUPABASE_URL:
-                    rows = _sb("GET", "users?premium=eq.1&select=user_id,budget,city,brand")
+                    rows = _sb("GET", "users?premium=eq.1&select=user_id,budget,city,brand,premium_until")
                     users = [(r["user_id"], r.get("budget"), r.get("city"))
                              for r in rows]
                 else:

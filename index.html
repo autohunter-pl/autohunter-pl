@@ -57,6 +57,18 @@ body{padding-bottom:76px}
     <select id="brandSel" style="flex:1;padding:12px;border-radius:12px;border:1px solid #2d3c4c;background:#203042;color:#fff;font-size:15px"></select>
     <select id="citySel" style="flex:1;padding:12px;border-radius:12px;border:1px solid #2d3c4c;background:#203042;color:#fff;font-size:15px"></select>
   </div>
+  <input id="modelInput" type="text" placeholder="🔎 Модель: Octavia, Golf, E90..." style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #2d3c4c;background:#203042;color:#fff;font-size:15px;margin-top:8px">
+  <div style="display:flex;gap:8px;margin-top:8px">
+    <select id="fuelSel" style="flex:1;padding:12px;border-radius:12px;border:1px solid #2d3c4c;background:#203042;color:#fff;font-size:14px">
+      <option value="">Любое топливо</option><option>Diesel</option><option>Benzyna</option><option>Benzyna+LPG</option><option>Hybryda</option><option>Elektryczny</option>
+    </select>
+    <select id="gearSel" style="flex:1;padding:12px;border-radius:12px;border:1px solid #2d3c4c;background:#203042;color:#fff;font-size:14px">
+      <option value="">Любая коробка</option><option value="manual">Механика</option><option value="automat">Автомат</option>
+    </select>
+    <select id="yearSel" style="flex:1;padding:12px;border-radius:12px;border:1px solid #2d3c4c;background:#203042;color:#fff;font-size:14px">
+      <option value="0">Любой год</option><option value="2005">от 2005</option><option value="2010">от 2010</option><option value="2015">от 2015</option><option value="2020">от 2020</option>
+    </select>
+  </div>
   <div class="chips"><button class="chip" id="favtab">♥ Избранное</button><button class="chip" id="watchBtn">🔔 Следить за поиском</button></div>
   <select id="sort">
     <option value="new">Сначала новые</option>
@@ -136,6 +148,7 @@ const CITIES = ["Вся Польша","Warszawa","Kraków","Łódź","Wrocław",
 let city = "Вся Польша";
 let onlyFavs = false;
 let brand = "";
+let fuel = "", gear = "", yearFrom = 0, model = "";
 let source = "Все";
 const SOURCES = ["Все","OLX","Marketplace"];
 const favs = new Set(JSON.parse(localStorage.getItem("favs") || "[]"));
@@ -147,6 +160,10 @@ CITIES.forEach(c => {
   o.textContent = c === "Вся Польша" ? "📍 Вся Польша" : c;
   document.getElementById("citySel").appendChild(o);
 });
+let _mt; document.getElementById("modelInput").oninput = (e) => { model = e.target.value.trim(); clearTimeout(_mt); _mt = setTimeout(() => { logEvent("model", model); render(); window.loadCars && loadCars(true); }, 600); };
+document.getElementById("fuelSel").onchange = (e) => { fuel = e.target.value; logEvent("fuel", fuel || "Любое"); render(); window.loadCars && loadCars(true); };
+document.getElementById("gearSel").onchange = (e) => { gear = e.target.value; logEvent("gear", gear || "Любая"); render(); window.loadCars && loadCars(true); };
+document.getElementById("yearSel").onchange = (e) => { yearFrom = +e.target.value; logEvent("year", yearFrom || "Любой"); render(); window.loadCars && loadCars(true); };
 document.getElementById("citySel").onchange = (e) => { city = e.target.value; logEvent("city", city); render(); window.loadCars && loadCars(true); };
 
 
@@ -279,6 +296,10 @@ function loadCars(reset) {
           "&price=lte." + budget + "&order=" + order + "&limit=50&offset=" + PAGE * 50;
   if (brand) q += "&brand=eq." + encodeURIComponent(brand);
   if (city !== "Вся Польша") q += "&city=eq." + encodeURIComponent(city);
+  if (fuel) q += "&fuel=ilike.*" + encodeURIComponent(fuel) + "*";
+  if (gear) q += "&gearbox=ilike.*" + gear + "*";
+  if (yearFrom) q += "&year=gte." + yearFrom;
+  if (model) q += "&name=ilike.*" + encodeURIComponent(model) + "*";
   fetch(q, {headers: {apikey: SB_KEY, Authorization: "Bearer " + SB_KEY,
                       Prefer: "count=exact"}})
     .then(r => { TOTAL = +(r.headers.get("content-range") || "0/0").split("/")[1];
