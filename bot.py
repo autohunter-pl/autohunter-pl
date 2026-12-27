@@ -118,7 +118,30 @@ def main_menu():
     return {"inline_keyboard": rows}
 
 
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "")
+
+
+def _sb(method, path, body=None):
+    req = urllib.request.Request(
+        f"{SUPABASE_URL}/rest/v1/{path}",
+        data=json.dumps(body).encode() if body is not None else None,
+        method=method,
+        headers={"apikey": SUPABASE_KEY,
+                 "Authorization": f"Bearer {SUPABASE_KEY}",
+                 "Content-Type": "application/json",
+                 "Prefer": "resolution=merge-duplicates,return=representation"})
+    with urllib.request.urlopen(req, timeout=20, context=SSL_CONTEXT) as r:
+        return json.loads(r.read().decode() or "[]")
+
+
 def upsert_user(user_id):
+    if SUPABASE_URL:
+        try:
+            _sb("POST", "users", {"user_id": user_id})
+            return
+        except Exception as exc:
+            log.warning("supabase upsert failed: %s", exc)
     conn = db()
     conn.execute(
         "INSERT OR IGNORE INTO users(user_id, created_at) VALUES(?, ?)",
@@ -130,6 +153,12 @@ def upsert_user(user_id):
 
 def set_field(user_id, field, value):
     assert field in {"budget", "city", "gearbox", "premium"}
+    if SUPABASE_URL:
+        try:
+            _sb("POST", "users", {"user_id": user_id, field: value})
+            return
+        except Exception as exc:
+            log.warning("supabase set failed: %s", exc)
     conn = db()
     conn.execute(f"UPDATE users SET {field}=? WHERE user_id=?", (value, user_id))
     conn.commit()
@@ -137,6 +166,16 @@ def set_field(user_id, field, value):
 
 
 def get_user(user_id):
+    if SUPABASE_URL:
+        try:
+            rows = _sb("GET", f"users?user_id=eq.{user_id}&select=budget,city,gearbox,premium")
+            if rows:
+                r = rows[0]
+                return (r.get("budget"), r.get("city"), r.get("gearbox"),
+                        r.get("premium") or 0)
+            return (None, None, None, 0)
+        except Exception as exc:
+            log.warning("supabase get failed: %s", exc)
     conn = db()
     row = conn.execute(
         "SELECT budget, city, gearbox, premium FROM users WHERE user_id=?",
@@ -443,10 +482,15 @@ def alert_loop():
             cars = fetch_listings()
             fresh = [c for c in cars if c.get("id") not in _seen_ids]
             if _seen_ids and fresh:
-                conn = db()
-                users = conn.execute(
-                    "SELECT user_id, budget, city FROM users WHERE premium=1").fetchall()
-                conn.close()
+                if SUPABASE_URL:
+                    rows = _sb("GET", "users?premium=eq.1&select=user_id,budget,city")
+                    users = [(r["user_id"], r.get("budget"), r.get("city"))
+                             for r in rows]
+                else:
+                    conn = db()
+                    users = conn.execute(
+                        "SELECT user_id, budget, city FROM users WHERE premium=1").fetchall()
+                    conn.close()
                 for user_id, budget, city in users:
                     for car in fresh[:20]:
                         if budget and car.get("price", 0) > budget:
