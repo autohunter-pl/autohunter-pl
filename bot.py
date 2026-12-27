@@ -201,6 +201,11 @@ def handle_message(msg):
                       "теперь приходят сразу.", main_menu())
         return
 
+    if text.startswith("/start premium"):
+        handle_callback({"id": "0", "from": msg["from"],
+                         "message": {"chat": {"id": chat_id}},
+                         "data": "premium"})
+        return
     if text.startswith("/start"):
         send(chat_id,
              "🚗 <b>AutoHunter PL</b>\n"
@@ -356,6 +361,20 @@ def run_webhook(port):
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
+            if self.path.startswith("/premium"):
+                from urllib.parse import urlparse, parse_qs
+                uid = parse_qs(urlparse(self.path).query).get("uid", ["0"])[0]
+                try:
+                    prem = get_user(int(uid))[3]
+                except Exception:
+                    prem = 0
+                body = json.dumps({"premium": bool(prem)}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(body)
+                return
             self.send_response(200)
             self.end_headers()
             self.wfile.write(b"AutoHunter PL bot is alive")

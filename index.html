@@ -137,7 +137,7 @@ function render(){
       <div class="body">
         <div class="row"><div class="name">${c.name}</div>
         <div class="price">${c.price.toLocaleString("ru-RU")} zł</div></div>
-        <div class="meta">${c.meta.split("<br>🛡")[0]}<br>🛡 Страховка и техосмотр: <b style="color:#facc15">🔒 Premium</b></div>
+        <div class="meta">${IS_PREMIUM ? c.meta : c.meta.split("<br>🛡")[0] + '<br>🛡 Страховка и техосмотр: <b style="color:#facc15">🔒 Premium</b>'}</div>
         <span class="badge ${c.cls}">${c.badge}</span> <span class="badge good">${c.url.includes("facebook.com") ? "Facebook Marketplace" : "OLX"}</span>
         <div class="actions">
           <button class="open" data-url="${c.url}">Открыть объявление</button>
@@ -153,7 +153,7 @@ function render(){
       <img loading="lazy" src="${c.photo}" style="width:100%;border-radius:16px">
       <h2 style="margin:14px 0 4px">${c.name}</h2>
       <div style="font-size:26px;font-weight:800;color:#7dd3fc">${c.price.toLocaleString("ru-RU")} zł</div>
-      <div class="meta" style="margin:10px 0">${c.meta.split("<br>🛡")[0]}<br>🛡 Страховка и техосмотр: <b style="color:#facc15">🔒 Premium</b></div>
+      <div class="meta" style="margin:10px 0">${IS_PREMIUM ? c.meta : c.meta.split("<br>🛡")[0] + '<br>🛡 Страховка и техосмотр: <b style="color:#facc15">🔒 Premium</b>'}</div>
       <span class="badge ${c.cls}">${c.badge}</span>
       <button onclick="window.open('${c.url}')" style="width:100%;padding:16px;border:none;border-radius:16px;background:#38bdf8;color:#082f49;font-size:16px;font-weight:800;margin-top:16px">Открыть объявление</button>`;
     document.getElementById("detailScreen").style.display = "block";
@@ -182,6 +182,14 @@ document.getElementById("budget").oninput = render;
 document.getElementById("budgetMin").oninput = render;
 document.getElementById("sort").onchange = render;
 render();
+let IS_PREMIUM = false;
+if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+  fetch("https://autohunter-pl.onrender.com/premium?uid=" + tg.initDataUnsafe.user.id)
+    .then(r => r.json()).then(d => { IS_PREMIUM = !!d.premium; render();
+      const b = document.getElementById("premiumBuy");
+      if (b && IS_PREMIUM) { b.textContent = "✅ Premium активен"; b.disabled = true; }
+    }).catch(() => {});
+}
 fetch("marketplace.json?t=" + Date.now()).then(r => r.ok ? r.json() : []).then(mp => {
   if (mp.length) { CARS = mp.concat(CARS); render(); }
 }).catch(() => {});
