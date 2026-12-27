@@ -52,8 +52,10 @@ body{padding-bottom:76px}
     <label>Бюджет до</label>
   <input id="budget" type="range" min="500" max="60000" step="1000" value="60000">
   <div class="budget" id="budgetVal">60 000 zł</div>
-  <div class="chips" id="brands"></div>
-  <div class="chips" id="cities"></div>
+  <div style="display:flex;gap:8px;margin-top:10px">
+    <select id="brandSel" style="flex:1;padding:12px;border-radius:12px;border:1px solid #2d3c4c;background:#203042;color:#fff;font-size:15px"></select>
+    <select id="citySel" style="flex:1;padding:12px;border-radius:12px;border:1px solid #2d3c4c;background:#203042;color:#fff;font-size:15px"></select>
+  </div>
   <div class="chips"><button class="chip" id="favtab">♥ Избранное</button></div>
   <select id="sort">
     <option value="best">Сначала лучшие</option>
@@ -81,18 +83,13 @@ let CARS = [
 ];
 const BRANDS = ["Все","BMW","Mercedes","Audi","Volkswagen","Toyota","Honda","Ford","Opel","Kia","Hyundai","Skoda","Nissan","Mazda","Mitsubishi","Subaru","Peugeot","Renault","Seat","Volvo","Fiat"];
 BRANDS.forEach(b => {
-  const btn = document.createElement("button");
-  btn.className = "chip" + (b === "Все" ? " on" : "");
-  btn.textContent = b;
-  btn.onclick = () => {
-    brand = b === "Все" ? "" : b;
-    document.querySelectorAll("#brands .chip").forEach(el =>
-      el.className = "chip" + (el.textContent === b ? " on" : ""));
-    render();
-  };
-  document.getElementById("brands").appendChild(btn);
+  const o = document.createElement("option");
+  o.value = b === "Все" ? "" : b;
+  o.textContent = b === "Все" ? "🚗 Все марки" : b;
+  document.getElementById("brandSel").appendChild(o);
 });
-const CITIES = ["Вся Польша","Katowice","Wrocław"];
+document.getElementById("brandSel").onchange = (e) => { brand = e.target.value; render(); };
+const CITIES = ["Вся Польша","Warszawa","Kraków","Łódź","Wrocław","Poznań","Gdańsk","Szczecin","Bydgoszcz","Lublin","Białystok","Katowice","Gdynia","Częstochowa","Radom","Sosnowiec","Toruń","Kielce","Gliwice","Zabrze","Olsztyn","Bielsko-Biała","Rzeszów","Bytom","Zielona Góra","Rybnik","Ruda Śląska","Tychy","Opole","Gorzów Wielkopolski","Dąbrowa Górnicza","Elbląg","Płock","Wałbrzych","Włocławek","Tarnów","Chorzów","Kalisz","Koszalin","Legnica","Grudziądz","Jaworzno","Słupsk","Jastrzębie-Zdrój","Nowy Sącz","Jelenia Góra","Konin","Piotrków Trybunalski","Mysłowice","Piła","Inowrocław","Lubin","Ostrów Wielkopolski","Suwałki","Stargard","Gniezno","Siedlce","Mielec","Tczew","Przemyśl","Będzin","Zgierz","Łomża","Żory","Tomaszów Mazowiecki","Chełm","Zamość","Kędzierzyn-Koźle","Leszno","Łowicz"];
 let city = "Вся Польша";
 let onlyFavs = false;
 let brand = "";
@@ -102,12 +99,12 @@ const favs = new Set(JSON.parse(localStorage.getItem("favs") || "[]"));
 
 const citiesEl = document.getElementById("cities");
 CITIES.forEach(c => {
-  const b = document.createElement("button");
-  b.className = "chip" + (c === city ? " on" : "");
-  b.textContent = c;
-  b.onclick = () => { city = c; render(); };
-  citiesEl.appendChild(b);
+  const o = document.createElement("option");
+  o.value = c;
+  o.textContent = c === "Вся Польша" ? "📍 Вся Польша" : c;
+  document.getElementById("citySel").appendChild(o);
 });
+document.getElementById("citySel").onchange = (e) => { city = e.target.value; render(); };
 
 
 function render(){
@@ -139,7 +136,7 @@ function render(){
         <div class="row"><div class="name">${c.name}</div>
         <div class="price">${c.price.toLocaleString("ru-RU")} zł</div></div>
         <div class="meta">${c.meta}</div>
-        <span class="badge ${c.cls}">${c.badge}</span> <span class="badge good">${c.url.includes("facebook.com") ? "Facebook Marketplace" : "OLX"}</span>
+        <span class="badge ${c.cls}">${c.badge}</span> ${c.deal ? `<span class="badge good">${c.deal}</span>` : ""} <span class="badge good">${c.url.includes("facebook.com") ? "Facebook Marketplace" : "OLX"}</span>
         <div class="actions">
           <button class="open" data-url="${c.url}">Открыть объявление</button>
           <button class="fav" data-fav="${c.id}">${favs.has(c.id) ? "♥ В избранном" : "♡ В избранное"}</button>
@@ -194,9 +191,10 @@ document.getElementById("navFav").onclick = () => {
   document.getElementById("navCars").className = "";
   window.scrollTo(0,0); render();
 };
-document.getElementById("navPremium").onclick = () =>
-  tg ? tg.showAlert("⭐ Premium: мгновенные алерты о новых машинах, проверка без лимита, оценка цены. 300 ⭐ или 8 USDT — покупка в боте @auto_hunter_pl_bot, раздел Premium.")
-     : alert("Premium: 300 ⭐ или 8 USDT в боте");
+document.getElementById("navPremium").onclick = () => {
+  const url = "https://t.me/auto_hunter_pl_bot?start=premium";
+  tg ? tg.openTelegramLink(url) : window.open(url);
+};
 document.getElementById("navSupport").onclick = () =>
   tg ? tg.showAlert("💬 Поддержка скоро появится.")
      : alert("Поддержка скоро появится");
