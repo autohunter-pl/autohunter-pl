@@ -253,9 +253,11 @@ document.getElementById("premiumBuy").onclick = () => {
   const url = "https://t.me/auto_hunter_pl_bot?start=premium";
   tg ? tg.openTelegramLink(url) : window.open(url);
 };
-document.getElementById("navSupport").onclick = () =>
-  tg ? tg.showAlert("💬 Поддержка скоро появится.")
-     : alert("Поддержка скоро появится");
+document.getElementById("navSupport").onclick = () => {
+  const url = "https://t.me/IT080";
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
+  else window.open(url, "_blank");
+};
 </script>
 <div id="premiumScreen" style="display:none;position:fixed;inset:0;background:#0f1923;z-index:20;overflow:auto;padding:20px 16px 90px">
   <button onclick="document.getElementById('premiumScreen').style.display='none'" id="premiumClose" style="background:none;border:none;color:#9fb3c8;font-size:16px">‹ Назад</button>
