@@ -57,7 +57,7 @@ body{padding-bottom:76px}
     <select id="brandSel" style="flex:1;padding:12px;border-radius:12px;border:1px solid #2d3c4c;background:#203042;color:#fff;font-size:15px"></select>
     <select id="citySel" style="flex:1;padding:12px;border-radius:12px;border:1px solid #2d3c4c;background:#203042;color:#fff;font-size:15px"></select>
   </div>
-  <div class="chips"><button class="chip" id="favtab">♥ Избранное</button></div>
+  <div class="chips"><button class="chip" id="favtab">♥ Избранное</button><button class="chip" id="watchBtn">🔔 Следить за поиском</button></div>
   <select id="sort">
     <option value="new">Сначала новые</option>
     <option value="cheap">Сначала дешевле</option>
@@ -169,7 +169,16 @@ function render(){
       <div style="font-size:26px;font-weight:800;color:#7dd3fc">${c.price.toLocaleString("ru-RU")} zł</div>
       <div class="meta" style="margin:10px 0">${IS_PREMIUM ? (c.meta||"") : (c.meta||"").split("<br>🛡")[0] + '<br>🛡 Страховка и техосмотр: <b style="color:#facc15">🔒 Premium</b>'}</div>
       <span class="badge ${c.cls}">${c.badge}</span>
-      <button onclick="window.open('${c.url}')" style="width:100%;padding:16px;border:none;border-radius:16px;background:#38bdf8;color:#082f49;font-size:16px;font-weight:800;margin-top:16px">Открыть объявление</button>`;
+      <button onclick="window.open('${c.url}')" style="width:100%;padding:16px;border:none;border-radius:16px;background:#38bdf8;color:#082f49;font-size:16px;font-weight:800;margin-top:16px">Открыть объявление</button>
+      <button id="sellerBtn" style="width:100%;padding:14px;border:1px solid #2d3c4c;border-radius:16px;background:#16222f;color:#e6eef7;font-size:15px;font-weight:700;margin-top:10px">✉️ Скопировать текст продавцу (по-польски)</button>`;
+    document.getElementById("sellerBtn").onclick = () => {
+      logEvent("seller_text", c.name);
+      const text = "Dzień dobry! Czy ogłoszenie jest aktualne? Interesuje mnie " + c.name + " za " + c.price + " zł. Czy auto ma ważne OC i przegląd? Czy można przyjechać obejrzeć auto? Czy cena podlega negocjacji? Pozdrawiam!";
+      const done = () => { if (tg && tg.showAlert) tg.showAlert("Текст скопирован. Вставь его продавцу в объявлении."); else alert("Текст скопирован"); };
+      if (navigator.clipboard && navigator.clipboard.writeText)
+        navigator.clipboard.writeText(text).then(done).catch(() => prompt("Скопируй текст:", text));
+      else prompt("Скопируй текст:", text);
+    };
     document.getElementById("detailScreen").style.display = "block";
     window.scrollTo(0,0);
   });
@@ -189,6 +198,25 @@ function render(){
     render();
   });
 }
+document.getElementById("watchBtn").onclick = () => {
+  const u = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
+  if (!u.id) { alert("Открой приложение через бота"); return; }
+  const budget = +document.getElementById("budget").value;
+  logEvent("watch_search", (brand || "Все") + " · " + city + " · до " + budget);
+  fetch(SB_URL + "/rest/v1/users", {method: "POST",
+    headers: {apikey: SB_KEY, Authorization: "Bearer " + SB_KEY,
+              "Content-Type": "application/json",
+              Prefer: "resolution=merge-duplicates"},
+    body: JSON.stringify({user_id: u.id, budget: budget,
+      city: city === "Вся Польша" ? "" : city,
+      brand: brand === "Все" ? "" : brand})})
+    .then(r => {
+      const msg = IS_PREMIUM
+        ? "🔔 Готово! Новые машины под этот поиск будут приходить в бот."
+        : "🔔 Поиск сохранён. Алерты о новых машинах работают с Premium ⭐";
+      if (tg && tg.showAlert) tg.showAlert(msg); else alert(msg);
+    }).catch(() => alert("Не получилось, попробуй ещё раз"));
+};
 document.getElementById("favtab").onclick = (e) => {
   onlyFavs = !onlyFavs;
   e.target.className = "chip" + (onlyFavs ? " on" : "");

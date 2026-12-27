@@ -529,14 +529,14 @@ def alert_loop():
         try:
             if not SUPABASE_URL:
                 continue
-            cars = _sb("GET", "cars?select=id,name,price,city,url,source,created"
+            cars = _sb("GET", "cars?select=id,name,price,city,url,source,created,brand"
                               f"&created=gt.{_alert_watermark}"
                               "&order=created.asc&limit=100")
             if not cars:
                 continue
             _alert_watermark = max(c.get("created") or _alert_watermark
                                    for c in cars)
-            rows = _sb("GET", "users?premium=eq.1&select=user_id,budget,city")
+            rows = _sb("GET", "users?premium=eq.1&select=user_id,budget,city,brand")
             for r in rows:
                 sent = 0
                 for car in cars:
@@ -546,6 +546,8 @@ def alert_loop():
                         continue
                     if r.get("city") and r["city"].lower() not in (
                             car.get("city", "").lower()):
+                        continue
+                    if r.get("brand") and r["brand"] != car.get("brand"):
                         continue
                     send(r["user_id"],
                          f"🔔 Новая машина под твой поиск!\n"
@@ -575,7 +577,7 @@ def alert_loop():
             fresh = [c for c in cars if c.get("id") not in _seen_ids]
             if _seen_ids and fresh:
                 if SUPABASE_URL:
-                    rows = _sb("GET", "users?premium=eq.1&select=user_id,budget,city")
+                    rows = _sb("GET", "users?premium=eq.1&select=user_id,budget,city,brand")
                     users = [(r["user_id"], r.get("budget"), r.get("city"))
                              for r in rows]
                 else:
