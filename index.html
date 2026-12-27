@@ -255,7 +255,7 @@ document.getElementById("premiumBuy").onclick = () => {
 };
 document.getElementById("navSupport").onclick = () => {
   const url = "https://t.me/IT080";
-  if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
+  if (tg && tg.openLink) tg.openLink(url);
   else window.open(url, "_blank");
 };
 </script>
