@@ -216,6 +216,7 @@ function render(){
       <div style="font-size:26px;font-weight:800;color:#7dd3fc">${c.price.toLocaleString("ru-RU")} zł</div>
       <div class="meta" style="margin:10px 0">${IS_PREMIUM ? (c.meta||"") + distText(c.city) : (c.meta||"").split("<br>🛡")[0] + distText(c.city) + '<br>🛡 Страховка и техосмотр: <b style="color:#facc15">🔒 Premium</b>'}</div>
       <span class="badge ${c.cls}">${c.badge}</span>
+      ${c.desc ? `<div style="background:#16222f;border-radius:16px;padding:14px;margin-top:14px;line-height:1.6"><b>📝 Описание продавца</b><br>${c.desc.replace(/</g,"&lt;")}</div>` : ""}
       <div style="background:#16222f;border-radius:16px;padding:14px;margin-top:14px;line-height:1.7"><b>🧪 Проверка объявления</b><br>${checkFlags(c).join("<br>")}</div>
       <button onclick="window.open('${c.url}')" style="width:100%;padding:16px;border:none;border-radius:16px;background:#38bdf8;color:#082f49;font-size:16px;font-weight:800;margin-top:16px">Открыть объявление</button>
       <button id="sellerBtn" style="width:100%;padding:14px;border:1px solid #2d3c4c;border-radius:16px;background:#16222f;color:#e6eef7;font-size:15px;font-weight:700;margin-top:10px">✉️ Скопировать текст продавцу (по-польски)</button>`;
