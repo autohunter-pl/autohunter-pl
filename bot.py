@@ -568,6 +568,22 @@ def alert_loop():
                          f"📍 {car.get('city','')} · {car.get('source','')}\n"
                          f"{car.get('url','')}")
                     sent += 1
+            # price_drop: favorites whose price went down
+            favs = _sb("GET", "favorites?select=user_id,car_id,price&limit=500")
+            for fav in favs:
+                cars = _sb("GET", f"cars?id=eq.{fav['car_id']}"
+                                  "&select=name,price,url,city")
+                if not cars:
+                    continue
+                car = cars[0]
+                if car["price"] < fav["price"]:
+                    send(fav["user_id"],
+                         f"💸 Цена упала на машину из избранного!\n"
+                         f"🚗 {car['name']}\n"
+                         f"Была {fav['price']} zł, стала {car['price']} zł\n"
+                         f"📍 {car.get('city','')}\n{car.get('url','')}")
+                    _sb("POST", "favorites", {"user_id": fav["user_id"],
+                        "car_id": fav["car_id"], "price": car["price"]})
         except Exception as exc:
             print("alert loop error:", exc)
 
@@ -610,6 +626,22 @@ def alert_loop():
                              f"💰 {car.get('price','')} zł · "
                              f"📍 {car.get('city','')}\n{car.get('url','')}")
             _seen_ids = {c.get("id") for c in cars}
+            # price_drop: favorites whose price went down
+            favs = _sb("GET", "favorites?select=user_id,car_id,price&limit=500")
+            for fav in favs:
+                cars = _sb("GET", f"cars?id=eq.{fav['car_id']}"
+                                  "&select=name,price,url,city")
+                if not cars:
+                    continue
+                car = cars[0]
+                if car["price"] < fav["price"]:
+                    send(fav["user_id"],
+                         f"💸 Цена упала на машину из избранного!\n"
+                         f"🚗 {car['name']}\n"
+                         f"Была {fav['price']} zł, стала {car['price']} zł\n"
+                         f"📍 {car.get('city','')}\n{car.get('url','')}")
+                    _sb("POST", "favorites", {"user_id": fav["user_id"],
+                        "car_id": fav["car_id"], "price": car["price"]})
         except Exception as exc:
             print("alert loop error:", exc)
         time.sleep(600)

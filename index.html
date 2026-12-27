@@ -240,6 +240,22 @@ function render(){
     logEvent(favs.has(id) ? "fav_remove" : "fav_add", id);
     if (favs.has(id)) { favs.delete(id); delete favCars[id]; }
     else { favs.add(id); favCars[id] = CARS.find(c => c.id === id); }
+    const u = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
+    if (u.id) {
+      const car = CARS.find(c => String(c.id) === String(id));
+      if (favs.has(id)) {
+        fetch(SB_URL + "/rest/v1/favorites", {method: "POST",
+          headers: {apikey: SB_KEY, Authorization: "Bearer " + SB_KEY,
+                    "Content-Type": "application/json",
+                    Prefer: "resolution=merge-duplicates"},
+          body: JSON.stringify({user_id: u.id, car_id: id,
+            price: car ? car.price : 0})}).catch(() => {});
+      } else {
+        fetch(SB_URL + "/rest/v1/favorites?user_id=eq." + u.id +
+              "&car_id=eq." + id, {method: "DELETE",
+          headers: {apikey: SB_KEY, Authorization: "Bearer " + SB_KEY}}).catch(() => {});
+      }
+    }
     localStorage.setItem("favs", JSON.stringify([...favs]));
     localStorage.setItem("favCars", JSON.stringify(favCars));
     tg?.HapticFeedback?.impactOccurred("light");
