@@ -246,13 +246,6 @@ document.getElementById("navFav").onclick = () => {
 document.getElementById("navPremium").onclick = () => {
   document.getElementById("premiumScreen").style.display = "block";
 };
-document.getElementById("premiumClose").onclick = () => {
-  document.getElementById("premiumScreen").style.display = "none";
-};
-document.getElementById("premiumBuy").onclick = () => {
-  const url = "https://t.me/auto_hunter_pl_bot?start=premium";
-  tg ? tg.openTelegramLink(url) : window.open(url);
-};
 document.getElementById("navSupport").onclick = () => {
   const url = "https://t.me/IT080";
   window.location.href = url;
@@ -264,9 +257,7 @@ document.getElementById("navSupport").onclick = () => {
   <p style="color:#c7d5e4;line-height:1.5">Хорошая машина по честной цене уходит за 2–3 часа. Пока остальные вечером листают ленту — её уже забрали. Premium — это ты первый.</p>
   <div style="background:#16222f;border-radius:16px;padding:16px;margin:14px 0;line-height:1.7">
     🔔 <b>Мгновенные алерты</b> — новая машина под твой поиск прилетает сразу<br>
-    🔥 <b>Оценка цены</b> — халява / норм / дорого на каждой карточке<br>
     🧪 <b>Проверка без лимита</b> — красные флаги по любому объявлению<br>
-    🎯 <b>Несколько поисков</b> — разные марки, города и бюджеты одновременно<br>
     🛡 <b>Страховка и техосмотр</b> — видно на каждой карточке, есть OC и przegląd или нет
   </div>
   <div style="background:#16222f;border-radius:16px;padding:16px;margin:14px 0;line-height:1.7;color:#9fb3c8">
