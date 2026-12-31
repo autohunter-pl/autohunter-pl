@@ -189,7 +189,7 @@ function render(){
   if (sort === "expensive") list.sort((a,b) => b.price - a.price);
   if (sort === "new") list.sort((a,b) => (b.created || 0) - (a.created || 0) || b.id - a.id);
   document.getElementById("count").textContent =
-    "Найдено машин: " + (TOTAL || list.length).toLocaleString("ru-RU") + " · OLX + Facebook Marketplace";
+    "Найдено машин: " + (TOTAL || list.length).toLocaleString("ru-RU") + " · OLX + Otomoto + Facebook Marketplace";
   document.getElementById("cars").innerHTML = list.length ? list.map(c => `
     <article class="card">
       <img loading="lazy" src="${c.photo}" alt="${c.name}" data-detail="${c.id}" style="cursor:pointer">
@@ -313,7 +313,7 @@ function loadCars(reset) {
   const budgetMin = +document.getElementById("budgetMin").value;
   const sortMode = document.getElementById("sort").value;
   const order = sortMode === "cheap" ? "price.asc" :
-                sortMode === "expensive" ? "price.desc" : "created.desc.nullslast,id.desc";
+                sortMode === "expensive" ? "price.desc" : "id.desc";
   let q = SB_URL + "/rest/v1/cars?select=*&price=gte." + budgetMin +
           "&price=lte." + budget + "&order=" + order + "&limit=50&offset=" + PAGE * 50;
   if (brand) q += "&brand=eq." + encodeURIComponent(brand);
@@ -323,7 +323,7 @@ function loadCars(reset) {
   if (yearFrom) q += "&year=gte." + yearFrom;
   if (model) q += "&name=ilike.*" + encodeURIComponent(model) + "*";
   fetch(q, {headers: {apikey: SB_KEY, Authorization: "Bearer " + SB_KEY,
-                      Prefer: "count=exact"}})
+                      Prefer: "count=estimated"}})
     .then(r => { TOTAL = +(r.headers.get("content-range") || "0/0").split("/")[1];
                  return r.json(); })
     .then(rows => { if (rows.length) { CARS = CARS.concat(rows); PAGE++; }
@@ -365,7 +365,7 @@ document.getElementById("navPremium").onclick = () => {
 };
 document.getElementById("navShare").onclick = () => {
   logEvent("share", "");
-  const text = encodeURIComponent("🚗 29 000+ машин в Польше с OLX, Otomoto и Facebook Marketplace прямо в Telegram. Сначала самые свежие объявления!");
+  const text = encodeURIComponent("🚗 60 000+ машин в Польше с OLX, Otomoto и Facebook Marketplace прямо в Telegram. Сначала самые свежие объявления!");
   const url = "https://t.me/share/url?url=" + encodeURIComponent("https://t.me/auto_hunter_pl_bot") + "&text=" + text;
   if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
   else window.open(url);
