@@ -340,7 +340,7 @@ def handle_message(msg):
         return
     if state == "check":
         STATE.pop(user_id, None)
-        _, _, _, premium = get_user(user_id)
+        _, _, _, premium, _ = get_user(user_id)
         today = time.strftime("%Y-%m-%d")
         key = (user_id, today)
         CHECK_COUNT[key] = CHECK_COUNT.get(key, 0) + 1
@@ -370,7 +370,7 @@ def handle_callback(cb):
         gear = {"gear_manual": "manual", "gear_auto": "auto", "gear_any": "any"}[data]
         set_field(user_id, "gearbox", gear)
         STATE.pop(user_id, None)
-        budget, city, _, _ = get_user(user_id)
+        budget, city, _, _, _ = get_user(user_id)
         send(chat_id,
              f"✅ Поиск настроен: до {budget} zł, {city}, коробка: {gear}.\n"
              "Premium: алерт сразу, как появится машина под твой поиск.",
@@ -454,7 +454,7 @@ def handle_callback(cb):
             send(chat_id, f"Не удалось создать счёт: {exc}. "
                           "Попробуй Stars ⭐", main_menu())
     elif data == "profile":
-        budget, city, gear, premium = get_user(user_id)
+        budget, city, gear, premium, _ = get_user(user_id)
         send(chat_id,
              f"👤 Бюджет: {budget or '—'} zł\n🏙 Город: {city or '—'}\n"
              f"⚙️ Коробка: {gear or '—'}\n⭐ Premium: {'да' if premium else 'нет'}",
