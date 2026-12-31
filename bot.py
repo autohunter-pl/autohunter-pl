@@ -361,7 +361,11 @@ def handle_callback(cb):
     user_id = cb["from"]["id"]
     data = cb.get("data", "")
     upsert_user(user_id)
-    call("answerCallbackQuery", callback_query_id=cb["id"])
+    if cb.get("id") and cb["id"] != "0":
+        try:
+            call("answerCallbackQuery", callback_query_id=cb["id"])
+        except Exception:
+            pass
 
     if data == "setup":
         STATE[user_id] = "budget"
